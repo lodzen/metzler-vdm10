@@ -1,0 +1,271 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Outdoor architecture — hicore (V2.2.56) &mdash; vdm10-python 0.1.5 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=59fadc99"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Outdoor protocol surface (V2.2.56)" href="protocol-surface.html" />
+    <link rel="prev" title="Firmware internals — hicore (OUTDOOR_V2.2.56_build230608)" href="README.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html">
+            
+              <img src="../_static/logo.png" class="logo" alt="Logo"/>
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Library</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../README.html">README</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../architecture.html">Simulator architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../protocol.html">The Hikvision private SIP dialect — and the standard-SIP leg</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Firmware V1</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../firmware/README.html">Firmware internals — <code class="docutils literal notranslate"><span class="pre">hicore</span></code> (INDOOR_V2.0.24_build230608)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../firmware/intercom-registration.html">Intercom registration &amp; private-SIP communication — firmware internals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../firmware/door-call-flow.html">Doorbell call flow — firmware internals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../firmware/doorbell-pairing.html">Doorbell pairing &amp; door↔indoor signaling — firmware internals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../firmware/hikconnect.html">Hik-Connect / EZVIZ cloud channel — registration and call-state pushes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../firmware/door-unlock-api.html">Door unlock via ISAPI (HTTP XML) — firmware internals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../firmware/isapi-endpoints.html">ISAPI endpoints registered by <code class="docutils literal notranslate"><span class="pre">hicore</span></code> (VDM10 indoor, fw 2.0.24)</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Firmware V2</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../firmware-v2/README.html">Firmware internals — <code class="docutils literal notranslate"><span class="pre">hicore</span></code> (INDOOR_V2.2.100_build251203)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../firmware-v2/architecture-v2.html">V2 architecture — how the SIP stack differs structurally</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../firmware-v2/intercom-registration.html">Intercom registration &amp; private-SIP communication — firmware internals (V2.2.100)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../firmware-v2/door-call-flow.html">Doorbell call flow — firmware internals (V2.2.100)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../firmware-v2/doorbell-pairing.html">Doorbell pairing &amp; door↔indoor signaling — firmware internals (V2.2.100)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../firmware-v2/hikconnect.html">Hik-Connect / EZVIZ cloud channel — firmware internals (V2.2.100)</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Outdoor station</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="README.html">Firmware internals — <code class="docutils literal notranslate"><span class="pre">hicore</span></code> (OUTDOOR_V2.2.56_build230608)</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Outdoor architecture — <code class="docutils literal notranslate"><span class="pre">hicore</span></code> (V2.2.56)</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#process-layout">Process layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#sip-stack-yate-5-5-0-not-exosip">SIP stack — YATE 5.5.0, not eXosip</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#rest-surface-isapi-psia-hikcgi-goahead">REST surface — ISAPI / PSIA / HIKCGI / goahead</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#onvif-server">ONVIF server</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#media-pipeline-hi3516cv300-mpp">Media pipeline — Hi3516cv300 MPP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#door-hardware-hal-rs-485-readers">Door hardware — HAL, RS-485, readers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#visnet-push-channel">visNet push channel</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#cloud-ezviz">Cloud — EZVIZ</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#excluded-unanalysed">Excluded / unanalysed</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="protocol-surface.html">Outdoor protocol surface (V2.2.56)</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">V1 ↔ V2 comparison</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../version-comparison/README.html">Firmware version comparison — V2.0.24 vs V2.2.100</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../version-comparison/registration.html">Registration — V2.0.24 vs V2.2.100</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../version-comparison/protocol-changes.html">Protocol / message-format deltas — V2.0.24 vs V2.2.100</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../version-comparison/subsystem-changes.html">Subsystem-by-subsystem diff — V2.0.24 vs V2.2.100</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../version-comparison/config-and-gates.html">Configuration surface &amp; gates — V2.0.24 vs V2.2.100</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../version-comparison/unchanged.html">What did NOT change — V2.0.24 vs V2.2.100</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">API reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../api/metzler.html">metzler package</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">vdm10-python</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Outdoor architecture — <code class="docutils literal notranslate"><span class="pre">hicore</span></code> (V2.2.56)</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/firmware-outdoor/architecture-outdoor.md.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="outdoor-architecture-hicore-v2-2-56">
+<h1>Outdoor architecture — <code class="docutils literal notranslate"><span class="pre">hicore</span></code> (V2.2.56)<a class="headerlink" href="#outdoor-architecture-hicore-v2-2-56" title="Link to this heading"></a></h1>
+<p>Module map of the outdoor door-station firmware, reconstructed from
+<code class="docutils literal notranslate"><span class="pre">OUTDOOR_2.2.56/decompiled/</span></code> (524 module files grouped by embedded
+<code class="docutils literal notranslate"><span class="pre">__FILE__</span></code> source paths; 8,925 additional functions assigned by
+linker-contiguity inference — see <code class="docutils literal notranslate"><span class="pre">coverage.json</span></code>).</p>
+<section id="process-layout">
+<h2>Process layout<a class="headerlink" href="#process-layout" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">/home/app/hicore</span></code></strong> (8.8 MB) — the single userspace process doing
+almost everything: web/REST surface, SIP client, ONVIF server, media
+pipeline, door/reader HAL, EZVIZ cloud. Decrypted <code class="docutils literal notranslate"><span class="pre">start.sh</span></code> unpacks
+<code class="docutils literal notranslate"><span class="pre">visdoor.tar.lzma</span></code> and launches it.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">sipServer</span></code></strong> (208 KB, <code class="docutils literal notranslate"><span class="pre">fw3_extracted/rootfs/sipServer</span></code>) — standalone
+YATE registrar/proxy shipped in the rootfs. Imported as program
+<code class="docutils literal notranslate"><span class="pre">/sipServer</span></code> in <code class="docutils literal notranslate"><span class="pre">ghidra_proj_outdoor</span></code>. <strong>Unverified:</strong> whether production
+builds launch it or run SIP in-process; the binary exists either way.</p></li>
+</ul>
+</section>
+<section id="sip-stack-yate-5-5-0-not-exosip">
+<h2>SIP stack — YATE 5.5.0, not eXosip<a class="headerlink" href="#sip-stack-yate-5-5-0-not-exosip" title="Link to this heading"></a></h2>
+<p>The indoor units link eXosip; the outdoor binary embeds <strong>YATE</strong>
+(<code class="docutils literal notranslate"><span class="pre">/home/app/lib/yate</span></code>, <code class="docutils literal notranslate"><span class="pre">yate_sip_client_init</span></code> string at <code class="docutils literal notranslate"><span class="pre">0x00709524</span></code>).
+SIP client glue lives in <code class="docutils literal notranslate"><span class="pre">netConn_sip_ysipc_ysipClientInterface.cpp.c</span></code>:
+<code class="docutils literal notranslate"><span class="pre">ysipc_send_heart_beat</span></code> (<code class="docutils literal notranslate"><span class="pre">0x0020adb8</span></code>), <code class="docutils literal notranslate"><span class="pre">ysipc_send_std_call_req</span></code>,
+<code class="docutils literal notranslate"><span class="pre">ysipc_get_device_id</span></code>, feeding <code class="docutils literal notranslate"><span class="pre">voipSentMsgInfo</span></code>/<code class="docutils literal notranslate"><span class="pre">voipSendStdCallReq</span></code>.
+Registration state is kept in a C++ <code class="docutils literal notranslate"><span class="pre">std::map</span></code> keyed by line id
+(<code class="docutils literal notranslate"><span class="pre">sipc_reg_manager.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">get_reg_line_map_instance</span></code>/<code class="docutils literal notranslate"><span class="pre">reg_line_map_find</span></code>
+at <code class="docutils literal notranslate"><span class="pre">0x0020d180–0x0020d408</span></code>; agent pass <code class="docutils literal notranslate"><span class="pre">sip</span></code>).</p>
+</section>
+<section id="rest-surface-isapi-psia-hikcgi-goahead">
+<h2>REST surface — ISAPI / PSIA / HIKCGI / goahead<a class="headerlink" href="#rest-surface-isapi-psia-hikcgi-goahead" title="Link to this heading"></a></h2>
+<p>Three overlapping HTTP stacks in one binary:</p>
+<ul class="simple">
+<li><p><strong>ISAPI</strong>: <code class="docutils literal notranslate"><span class="pre">ISAPI_*</span></code> modules (~114 files). Session table of 32 entries
+with ~121 s expiry in <code class="docutils literal notranslate"><span class="pre">ISAPI_isapi_entry.c.c</span></code> (<code class="docutils literal notranslate"><span class="pre">0x268–0x358</span></code> per
+<code class="docutils literal notranslate"><span class="pre">isapi_b</span></code> pass); digest parser <code class="docutils literal notranslate"><span class="pre">isapi_parse_digest_params</span></code>
+(<code class="docutils literal notranslate"><span class="pre">0x002c96e4</span></code>); permission gate <code class="docutils literal notranslate"><span class="pre">isapi_check_permission</span></code> (<code class="docutils literal notranslate"><span class="pre">0x002a64d0</span></code>
+— stubbed OK in this build). Video-intercom endpoints present, e.g.
+<code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ISAPI/VideoIntercom/deviceCommunication</span></code> (<code class="docutils literal notranslate"><span class="pre">0x006a2454</span></code>),
+<code class="docutils literal notranslate"><span class="pre">/ISAPI/VideoIntercom/SystemSwitchCfg</span></code>.</p></li>
+<li><p><strong>HIKCGI</strong> (<code class="docutils literal notranslate"><span class="pre">web</span></code> bundle): <code class="docutils literal notranslate"><span class="pre">hikcgi_*</span></code> XML handlers for mail/event
+notification, motion-detection regions, user admin, streams —
+<code class="docutils literal notranslate"><span class="pre">hikcgi_event_notification</span></code> dispatcher <code class="docutils literal notranslate"><span class="pre">0x003f6260</span></code>, motion region
+handlers <code class="docutils literal notranslate"><span class="pre">0x0040d1a4+</span></code>.</p></li>
+<li><p><strong>goahead/appweb</strong>: <code class="docutils literal notranslate"><span class="pre">start_appweb</span></code> (<code class="docutils literal notranslate"><span class="pre">0x003965cc</span></code>), <code class="docutils literal notranslate"><span class="pre">appwebTask</span></code> config
+(<code class="docutils literal notranslate"><span class="pre">http_port</span></code>/<code class="docutils literal notranslate"><span class="pre">https_port</span></code>/<code class="docutils literal notranslate"><span class="pre">host</span></code>). MPR/libwebsockets internals are in
+the excluded library bundle.</p></li>
+</ul>
+</section>
+<section id="onvif-server">
+<h2>ONVIF server<a class="headerlink" href="#onvif-server" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">onvif_entry</span></code> (<code class="docutils literal notranslate"><span class="pre">0x0025d644</span></code>) → <code class="docutils literal notranslate"><span class="pre">ixml_onvif_process</span></code> (<code class="docutils literal notranslate"><span class="pre">0x0025d1f8</span></code>) parses
+the SOAP Envelope (1.1 vs 1.2 by namespace) → <code class="docutils literal notranslate"><span class="pre">onvif_service_handle</span></code>
+(<code class="docutils literal notranslate"><span class="pre">0x0025ce0c</span></code>) dispatches via a 3-field service table after <code class="docutils literal notranslate"><span class="pre">ws_security</span></code>.
+Includes WS-Discovery multicast (239.255.255.250/FF02::C,
+<code class="docutils literal notranslate"><span class="pre">onvif_wsdiscovery_init</span></code> <code class="docutils literal notranslate"><span class="pre">0x0029e664</span></code>), an IPv4 link-local ARP
+claim/conflict loop (<code class="docutils literal notranslate"><span class="pre">zeroconf_claim_addr</span></code>/<code class="docutils literal notranslate"><span class="pre">send_arp_packet</span></code>/
+<code class="docutils literal notranslate"><span class="pre">gen_linklocal_addr</span></code> <code class="docutils literal notranslate"><span class="pre">0x0029f114+</span></code>), pull-point event subscriptions on
+<code class="docutils literal notranslate"><span class="pre">/onvifeventMsgQ</span></code> (<code class="docutils literal notranslate"><span class="pre">onvif_event_server</span></code> <code class="docutils literal notranslate"><span class="pre">0x0028f99c</span></code>) and a shunting-yard
+topic/boolean filter engine (<code class="docutils literal notranslate"><span class="pre">eval_notify_filter</span></code>).</p>
+</section>
+<section id="media-pipeline-hi3516cv300-mpp">
+<h2>Media pipeline — Hi3516cv300 MPP<a class="headerlink" href="#media-pipeline-hi3516cv300-mpp" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">platform_b</span></code> pass recovered the vendor MPP wrapper layer almost
+completely via <code class="docutils literal notranslate"><span class="pre">[Func]</span></code>-string PIC-pool decoding: <code class="docutils literal notranslate"><span class="pre">HI_MPI_VI/VENC/VPSS/</span> <span class="pre">VO/VGS_*</span></code> in <code class="docutils literal notranslate"><span class="pre">mpi_venc.c.c</span></code>/<code class="docutils literal notranslate"><span class="pre">mpi_vb.c.c</span></code>, <code class="docutils literal notranslate"><span class="pre">HI_MPI_AENC/ADEC/AI/AO_*</span></code> audio,
+<code class="docutils literal notranslate"><span class="pre">HI_MPI_IVE_*</span></code>/<code class="docutils literal notranslate"><span class="pre">HI_IVS_MD_*</span></code> intelligent-video (motion detect) operators,
+and the DNVQE/UPVQE voice-quality pipelines (<code class="docutils literal notranslate"><span class="pre">HI_DNVQE_*</span></code>,
+<code class="docutils literal notranslate"><span class="pre">HI_UPVQE_*</span></code> — noise suppression for the call audio). RTSP serving is a
+C++ <code class="docutils literal notranslate"><span class="pre">CRtspServer</span></code>/<code class="docutils literal notranslate"><span class="pre">CRtspSession</span></code>/<code class="docutils literal notranslate"><span class="pre">CRtspSessionManager</span></code> set
+(<code class="docutils literal notranslate"><span class="pre">0x0041de3c</span></code>–<code class="docutils literal notranslate"><span class="pre">0x00425518</span></code>, <code class="docutils literal notranslate"><span class="pre">web</span></code> bundle).</p>
+</section>
+<section id="door-hardware-hal-rs-485-readers">
+<h2>Door hardware — HAL, RS-485, readers<a class="headerlink" href="#door-hardware-hal-rs-485-readers" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">HAL_DAL_extension_module_*</span></code> + <code class="docutils literal notranslate"><span class="pre">hardwareif_hi3516cv300_*</span></code>: GPIO pin map
+(<code class="docutils literal notranslate"><span class="pre">hardwareif_hi3516cv300_gpio_gpio.c.c:142–155</span></code>), watchdog memory
+monitor, infrared control, <code class="docutils literal notranslate"><span class="pre">hwif_setrs485</span></code>/<code class="docutils literal notranslate"><span class="pre">hwif_setrs485Baud</span></code> ioctls.</p></li>
+<li><p>A complete RS-485 device class in <code class="docutils literal notranslate"><span class="pre">talkback_control.cpp</span></code>
+(<code class="docutils literal notranslate"><span class="pre">rs485_dev_create/open/close/read/write/flush/drain/set_baud/</span> <span class="pre">set_direction/apply_config/get_fd</span></code>, <code class="docutils literal notranslate"><span class="pre">0x00229e10–0x0022a414</span></code>) using
+<code class="docutils literal notranslate"><span class="pre">DDM_IOC_MISC_485DIR</span></code> — the sub-door/panel expansion bus.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">semi_digital_main</span></code>: session state machine (session status +0x10,
+talkback status +0x14, type +0x18) plus <code class="docutils literal notranslate"><span class="pre">SemiCmdSend2RS485</span></code> message
+posters; <code class="docutils literal notranslate"><span class="pre">talkback_rules_control</span></code> = singleton rules object with a
+vector of 0x50-byte call-session entries and a listener list.</p></li>
+</ul>
+</section>
+<section id="visnet-push-channel">
+<h2>visNet push channel<a class="headerlink" href="#visnet-push-channel" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">visNetServer</span></code> (<code class="docutils literal notranslate"><span class="pre">0x000b005c</span></code>, thread name <code class="docutils literal notranslate"><span class="pre">taskVisNetServ</span></code>) accepts the
+indoor unit’s connections — the counterpart of the indoor side’s visNet
+dial-out documented in <code class="docutils literal notranslate"><span class="pre">../firmware-v2/doorbell-pairing.md</span></code>. Helpers:
+<code class="docutils literal notranslate"><span class="pre">visNet_gen_nonce</span></code>, <code class="docutils literal notranslate"><span class="pre">visNet_make_xor_key</span></code>, <code class="docutils literal notranslate"><span class="pre">visNet_calc_signature</span></code>,
+<code class="docutils literal notranslate"><span class="pre">visNet_xor_buf</span></code>/<code class="docutils literal notranslate"><span class="pre">_r</span></code>, <code class="docutils literal notranslate"><span class="pre">visNet_parse_request</span></code>, <code class="docutils literal notranslate"><span class="pre">visNet_parse_uri_query</span></code>.
+Downstream handlers are the <code class="docutils literal notranslate"><span class="pre">netClient*</span></code>/<code class="docutils literal notranslate"><span class="pre">dvrNetParam</span></code> family
+(<code class="docutils literal notranslate"><span class="pre">netconn</span></code> pass: <code class="docutils literal notranslate"><span class="pre">netClientKeepAlive</span></code> <code class="docutils literal notranslate"><span class="pre">0x0005c8f4</span></code>,
+<code class="docutils literal notranslate"><span class="pre">netClientVerifyUserID</span></code>, <code class="docutils literal notranslate"><span class="pre">netClientReboot</span></code>, …).</p>
+</section>
+<section id="cloud-ezviz">
+<h2>Cloud — EZVIZ<a class="headerlink" href="#cloud-ezviz" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">Ezviz2.0_*</span></code> modules (alarm/base/common/control/kernel/preview):
+cloud message transport, alarm UUID generation, SDK key persistence,
+QR binding — parallel in role to the indoor <code class="docutils literal notranslate"><span class="pre">ezviz/</span></code> tree; see
+<a class="reference internal" href="../firmware-v2/hikconnect.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">../firmware-v2/hikconnect.md</span></code></span></a> for the
+documented counterpart.</p>
+</section>
+<section id="excluded-unanalysed">
+<h2>Excluded / unanalysed<a class="headerlink" href="#excluded-unanalysed" title="Link to this heading"></a></h2>
+<p>The <code class="docutils literal notranslate"><span class="pre">library</span></code> bundle (~4,648 functions: OpenSSL libcrypto/libssl,
+Makoweb/mpr, libwebsockets, STL, WPA supplicant core, minizip) was
+skipped per project convention; <code class="docutils literal notranslate"><span class="pre">FUN_*</span></code> names remain there by design.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="README.html" class="btn btn-neutral float-left" title="Firmware internals — hicore (OUTDOOR_V2.2.56_build230608)" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="protocol-surface.html" class="btn btn-neutral float-right" title="Outdoor protocol surface (V2.2.56)" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, lodzen.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

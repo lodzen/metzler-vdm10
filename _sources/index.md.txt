@@ -39,6 +39,15 @@ firmware-v2/hikconnect
 
 ```{toctree}
 :maxdepth: 2
+:caption: Outdoor station
+
+firmware-outdoor/README
+firmware-outdoor/architecture-outdoor
+firmware-outdoor/protocol-surface
+```
+
+```{toctree}
+:maxdepth: 2
 :caption: V1 ↔ V2 comparison
 
 version-comparison/README

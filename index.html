@@ -67,6 +67,12 @@
 <li class="toctree-l1"><a class="reference internal" href="firmware-v2/doorbell-pairing.html">Doorbell pairing &amp; door↔indoor signaling — firmware internals (V2.2.100)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="firmware-v2/hikconnect.html">Hik-Connect / EZVIZ cloud channel — firmware internals (V2.2.100)</a></li>
 </ul>
+<p class="caption" role="heading"><span class="caption-text">Outdoor station</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="firmware-outdoor/README.html">Firmware internals — <code class="docutils literal notranslate"><span class="pre">hicore</span></code> (OUTDOOR_V2.2.56_build230608)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="firmware-outdoor/architecture-outdoor.html">Outdoor architecture — <code class="docutils literal notranslate"><span class="pre">hicore</span></code> (V2.2.56)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="firmware-outdoor/protocol-surface.html">Outdoor protocol surface (V2.2.56)</a></li>
+</ul>
 <p class="caption" role="heading"><span class="caption-text">V1 ↔ V2 comparison</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="version-comparison/README.html">Firmware version comparison — V2.0.24 vs V2.2.100</a></li>
@@ -293,6 +299,38 @@ intercoms — the reverse-engineered private SIP dialect, packaged.</p>
 <li class="toctree-l2"><a class="reference internal" href="firmware-v2/hikconnect.html#binding-qr">4. Binding &amp; QR</a></li>
 <li class="toctree-l2"><a class="reference internal" href="firmware-v2/hikconnect.html#p2p-talk-preview">5. P2P / talk / preview</a></li>
 <li class="toctree-l2"><a class="reference internal" href="firmware-v2/hikconnect.html#unverified-open-items">6. Unverified / open items</a></li>
+</ul>
+</li>
+</ul>
+</div>
+<div class="toctree-wrapper compound">
+<p class="caption" role="heading"><span class="caption-text">Outdoor station</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="firmware-outdoor/README.html">Firmware internals — <code class="docutils literal notranslate"><span class="pre">hicore</span></code> (OUTDOOR_V2.2.56_build230608)</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="firmware-outdoor/README.html#key-facts">Key facts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="firmware-outdoor/README.html#isolation">Isolation</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="firmware-outdoor/architecture-outdoor.html">Outdoor architecture — <code class="docutils literal notranslate"><span class="pre">hicore</span></code> (V2.2.56)</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="firmware-outdoor/architecture-outdoor.html#process-layout">Process layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="firmware-outdoor/architecture-outdoor.html#sip-stack-yate-5-5-0-not-exosip">SIP stack — YATE 5.5.0, not eXosip</a></li>
+<li class="toctree-l2"><a class="reference internal" href="firmware-outdoor/architecture-outdoor.html#rest-surface-isapi-psia-hikcgi-goahead">REST surface — ISAPI / PSIA / HIKCGI / goahead</a></li>
+<li class="toctree-l2"><a class="reference internal" href="firmware-outdoor/architecture-outdoor.html#onvif-server">ONVIF server</a></li>
+<li class="toctree-l2"><a class="reference internal" href="firmware-outdoor/architecture-outdoor.html#media-pipeline-hi3516cv300-mpp">Media pipeline — Hi3516cv300 MPP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="firmware-outdoor/architecture-outdoor.html#door-hardware-hal-rs-485-readers">Door hardware — HAL, RS-485, readers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="firmware-outdoor/architecture-outdoor.html#visnet-push-channel">visNet push channel</a></li>
+<li class="toctree-l2"><a class="reference internal" href="firmware-outdoor/architecture-outdoor.html#cloud-ezviz">Cloud — EZVIZ</a></li>
+<li class="toctree-l2"><a class="reference internal" href="firmware-outdoor/architecture-outdoor.html#excluded-unanalysed">Excluded / unanalysed</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="firmware-outdoor/protocol-surface.html">Outdoor protocol surface (V2.2.56)</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="firmware-outdoor/protocol-surface.html#inbound-listeners">Inbound listeners</a></li>
+<li class="toctree-l2"><a class="reference internal" href="firmware-outdoor/protocol-surface.html#isapi-video-intercom-endpoints">ISAPI — video-intercom endpoints</a></li>
+<li class="toctree-l2"><a class="reference internal" href="firmware-outdoor/protocol-surface.html#onvif-specifics-server-side">ONVIF specifics (server side)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="firmware-outdoor/protocol-surface.html#visnet-indoor-pairing-channel">visNet (indoor pairing channel)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="firmware-outdoor/protocol-surface.html#sip-yate-client-dialect">SIP — YATE client dialect</a></li>
+<li class="toctree-l2"><a class="reference internal" href="firmware-outdoor/protocol-surface.html#rs-485-sub-device-protocol">RS-485 sub-device protocol</a></li>
+<li class="toctree-l2"><a class="reference internal" href="firmware-outdoor/protocol-surface.html#what-is-not-in-this-binary">What is <em>not</em> in this binary</a></li>
 </ul>
 </li>
 </ul>
