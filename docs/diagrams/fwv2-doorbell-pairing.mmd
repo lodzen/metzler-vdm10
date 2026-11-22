@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant C as Config (GUI/ISAPI)
+    participant I as Indoor hicore (:5060 eXosip, :8102 visNet)
+    participant D as Door hicore (:5065 sipsvrLib, :8102 visNet)
+
+    C->>I: parent IP → cfg+0x5fe8 · regPassword → cfg+0x35a14
+    alt devLongNum empty (unnumbered)
+        I->>I: fast_regist_msg_send_q → cli_fast_regist_task<br/>vis_set_iot_param(serial,MAC,model,ver)
+        I->>D: method-10 MESSAGE :5060 — unlock token req (cli_unlock_token_req_q)
+        I->>I: fast_regist_proc_q → devLongNum → cfg+0x2d354
+    end
+    I->>D: REGISTER role 1 → sip:num@door:5065 (Expires ~900, regXML)
+    D-->>I: 401 Digest realm=Hikvision (auth mode)
+    I->>D: REGISTER + Authorization MD5 (own num + regPassword)
+    D-->>I: 200 OK + regXML{V2.0.0, <random>=AES-CBC key, isSummerTime}
+    I->>I: PBKDF2(own_num_regPassword,5000) → AES-dec → peer key store
+    D->>I: ext-info push / vns_registrar_sync_hook (100000000 rows)
+    I->>D: TCP :8102 cmd 0x2006 — roomNum+unlockPwd+hijackPwd
+    loop every ~120 s
+        I->>D: MESSAGE m1a1 → :5065 (digest-auth in SIP2.0)
+    end

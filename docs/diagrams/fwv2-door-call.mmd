@@ -1,0 +1,27 @@
+sequenceDiagram
+    participant D as Door station
+    participant R as Registrar sipsvrLib :5065
+    participant M as Main indoor :5060 (eXosip)
+    participant E as Extensions (registered dev_reg)
+
+    alt door dials via registrar
+        D->>R: INVITE sip:room@main:5065 (+a=version:V2.0.0)
+        R->>R: version≥2 + auth-mode → digest check<br/>resolve callee/caller · online check
+        R-->>D: 401/403 (digest) or 486 (busy) or 404
+        R->>M: INVITE (Via→own :5065, Record-Route,<br/>R-URI→reg IP:port, From user→room num)
+    else door dials direct
+        D->>M: INVITE sip:room@main:5060
+    end
+    M->>M: uas_handle_invite · version gate (non-V2 → 403)<br/>486/480/488/400 rejects · 180 Ringing (+183 if 0xb)
+    M->>E: INVITE per registered ext (cli_invite_registered_device)
+    E-->>M: 180 Ringing
+    alt first answer wins
+        E-->>M: 200 OK → ACK · CANCEL other legs (tb_extensionAnswerEvent)
+        M-->>D: 200 OK (sess_make_sdp, c=answerer ip)
+        D->>M: ACK
+    else timeout/reject
+        M-->>D: 408/487 · CANCEL all ext legs
+    end
+    Note over M,D: media = RTSP pull of peer :554 (v1 model)<br/>type-0xb → real RTP/AVP SDP session
+    M->>D: INFO application/dtmf-relay (unlock) · MESSAGE locknumXML
+    D->>M: BYE → 200 · tb_extensionByeEvent → BYE ext legs

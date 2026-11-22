@@ -1,0 +1,29 @@
+sequenceDiagram
+    participant E as Extension hicore (eXosip :5060)
+    participant R as Registrar hicore (sipsvrLib :5065)
+    participant V as visNet TCP 8102 / ext-info push
+
+    Note over E: cli_send_regist role 2 · Expires ~900 · text/xml
+    E->>R: REGISTER sip:num@registrar:5065<br/>From sip:devLongNum@ext-ip · regXML(serial,MAC[,floorNum,name])
+    R->>R: parse XML (TinyXML) · From-user identity<br/>auth mode==1 & Expires>0 → digest gate
+    R-->>E: 401 · WWW-Authenticate Digest realm=Hikvision nonce opaque MD5
+    E->>R: REGISTER + Authorization (no-qop MD5)
+    R->>R: realm match → verify via sipDevSDK cb →<br/>sip_lookup_registration_password (own vs DB row+0x98)
+    alt digest ok
+        R-->>E: 200 OK · Via +received/+rport · To +tag<br/>regXML{version V2.0.0, random=base64(AES-128-CBC key), isSummerTime 0}
+        R->>R: sip_device_apply_registration → rp_track_device_change<br/>→ dev_reg DB upsert · mark online
+        R->>V: control-queue reg event → push_exindoor_info /<br/>vns_registrar_sync_hook (100000000-rows by IP)
+    else digest bad / no match
+        R-->>E: 403 / 401 again
+    else XML or site-prefix failure
+        R-->>E: (0x194 internal — timeout/reflected pkt) / 410
+    end
+    loop every ~120 s
+        E->>R: MESSAGE sip:num@registrar:5065<br/>videoIntercomMsg m1 a1 · digest auth (SIP2.0)
+    end
+    loop every ~600 s
+        E->>R: re-REGISTER (same rid or forced new)
+    end
+    E->>R: REGISTER Expires 0 (body still required)
+    R->>R: apply_unregistration → persistence delete + erase device
+    R-->>E: 200 OK
