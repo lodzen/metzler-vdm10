@@ -11,6 +11,7 @@ traced back to the binary. Items the decompile couldn't prove are marked
 |---|---|---|
 | [intercom-registration.md](intercom-registration.md) | REGISTER SIP2.0 vs SIP1.0-compat, digest gate, regXML, heartbeat, dev_reg, numbering | `VDM10_2.0/human_readable/sip/` |
 | [doorbell-pairing.md](doorbell-pairing.md) | Indoor↔doorbell pairing, fast_regist, unlock credentials, visNet channel | `VDM10_2.0/human_readable/sip/client/`, `VDM10_2.0/human_readable/visnet/` |
+| [extension-pairing.md](extension-pairing.md) | Indoor-extension (Nebenstelle) provisioning: credential row, SDK TCP-8000 push (netCmd 0x117002), ISAPI validation chain | `VDM10_2.0/human_readable/net/…sdk_client.c`, `isapi/`, `sip/server/credentials.c` |
 | [hikconnect.md](hikconnect.md) | EZVIZ/Hik-Connect tokens, shadow_v3 alarm, QR binding, p2p | `VDM10_2.0/human_readable/ezviz/` |
 | [door-call-flow.md](door-call-flow.md) | INVITE/call handling incl. SIP2.0 gates, SDP, extension fan-out, DTMF | `VDM10_2.0/human_readable/sip/`, `net/` |
 | [architecture-v2.md](architecture-v2.md) | C++ sipsvrLib structure vs. the v1 C stack; sipDevSDK callback/API surface | `VDM10_2.0/human_readable/sip/server/` |
