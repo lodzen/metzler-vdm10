@@ -198,9 +198,9 @@ tunneled method + permission check (constants resolved from the binary):
 | netCmd | permission | tunnel method |
 |---|---|---|
 | `0x117000` | `0x800000` (read) | GET |
-| `0x117001` | `0x8000` (write) | DELETE |
-| **`0x117002`** | `0x8000` (write) | **POST** — exactly what the pairing client uses |
-| `0x117003` | `0x8000` (write) | PUT |
+| `0x117001` | `0x8000` (write) | PUT (modify — client-verified: `sdkc_MakeXmlHeader(…,0x117001)` precedes the `PUT …/channels/%d` literal) |
+| **`0x117002`** | `0x8000` (write) | **POST** — exactly what the pairing client uses (client-verified) |
+| `0x117003` | `0x8000` (write) | DELETE (client-verified: `sdkc_DeleteIOT_channel` uses 0x117003; matches the live session) |
 
 `sdk_srv_v6_req_dispatch` enforces the permission against the session user
 before the URL payload is even parsed — so the login account must carry the
@@ -314,23 +314,25 @@ live-tested.
 
 ## 7. Open / unverified
 
-- Whether the server accepts the IOT POST **plaintext** (AES flag byte
-  +0x07 clear) — the per-frame flag makes it plausible, but only the
-  firmware client (which always encrypts) is proven. Live-test first
-  variant.
-- Whether `config_sdk_password_protection_enabled` (cfg+0x327ea) is on in
-  production units — decides if plaintext-HMAC SDK login works at all
-  (live-test signature: status 5 / no challenge response).
+- ~~Whether the server accepts the IOT POST plaintext~~ — **live-verified
+  2026-11-30: YES** on the test unit (flag byte +0x07 clear, POST succeeded,
+  row created). AES layer optional for reimplementations.
+- ~~Whether password protection is on in production units~~ — **live-verified
+  2026-11-30: OFF** on the test unit (plaintext-HMAC login, status 1).
+  Still a per-unit config flag — re-check on each new unit.
 - Exact bytes of the framing dwords and the meaning of flag bits in the
   encrypted envelope (offsets inferred from `sdkc_sdk_srv_aes128_encrypted_data`;
   the `0x39`/`0x2d` lengths are consistent but field semantics are
   inferred, not proven).
 - Some JSON key strings server-side are double-pointer literals the
   resolver didn't recover (`DAT_00310a20/0x28…0x70`); key names above
-  come from the client builder + validation order, not from the server's
-  own strings. Now resolvable: the extracted v2 `hicore` is at
-  `fw2_extracted/trees/vistalk/hicore` (re-carved per `VDM10_2.0/README.md`
-  recipe) — read the `.rodata` bytes at those addresses directly.
+  come from the client builder + validation order. Now resolvable: the
+  extracted v2 `hicore` is at `fw2_extracted/trees/vistalk/hicore`.
+- **Live addition (2026-11-30):** mandatory fields beyond the static read —
+  `protocol: "tcp"`, `addressingFormatType: "ipaddress"` (missing → SDK
+  status 33 / `MessageParametersLack`), `serialNumber` exactly 9 chars.
+  The static mapping of `isapi_checkstring_code(...,9)` needs correction:
+  it constrains the serial, not only IOTProtocolType.
 - Whether plain HTTP(S) ISAPI is exposed on the indoor at all, and which
   auth it carries (digest vs. SHA256 session login).
 - `protocol` field value (unresolved literal `DAT_00a9a350` client-side —
