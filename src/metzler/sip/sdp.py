@@ -32,9 +32,9 @@ def parse_sdp(body):
 
 
 def media_addr(sdp, mtype):
-    """-> (ip, port) of the first media line of `mtype`, or None"""
+    """-> (ip, port) of the first enabled media line of `mtype`, or None"""
     m = next((m for m in sdp["media"] if m["type"] == mtype), None)
-    return ((m["ip"] or sdp["ip"]), m["port"]) if m else None
+    return ((m["ip"] or sdp["ip"]), m["port"]) if m and m["port"] else None
 
 
 def telephone_event_pt(sdp):

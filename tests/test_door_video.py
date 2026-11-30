@@ -84,7 +84,10 @@ def test_door_call_gets_a_video_leg_and_video_offer(trunk_station):
     kinds = [m["type"] for m in offer["media"]]
     assert kinds == ["audio", "video"]
     proto = "RTP/SAVP" if srtp_available() else "RTP/AVP"
-    assert f"m=video {call.media.video.rtp_port} {proto} 96" in prov_invite(st).body
+    body = prov_invite(st).body
+    assert f"m=video {call.media.video.rtp_port} {proto} 96" in body
+    assert "a=fmtp:96 packetization-mode=1;profile-level-id=42001F" in body
+    assert "sendonly" in parse_sdp(body)["media"][1]["attrs"]
 
 
 def test_extension_call_stays_audio_only(linphone_station):
@@ -141,6 +144,19 @@ def test_180_without_sdp_stays_ringing(trunk_station):
     inv = prov_invite(st)
     assert st.provider.handle_response(call, provider_response(inv, "180 Ringing")) == "ringing"
     assert not call.provider_media
+
+
+def test_183_with_rejected_video_does_not_latch_a_video_peer(trunk_station):
+    st = trunk_station
+    st.on_invite(door_invite(), CALLER)
+    inv = prov_invite(st)
+    call = st.calls["doorcall1"]
+    r183 = provider_response(inv, "183 Session Progress", provider_sdp(video_port=0))
+    assert st.provider.handle_response(call, r183) == "early"
+    st.early_media(call, r183)
+    assert call.provider_media
+    assert call.media.peer == ("10.9.9.9", 47000)
+    assert call.media.video.peer is None
 
 
 # ------------------------------------------------------------- video repack

@@ -246,7 +246,7 @@ class SipProvider:
             )
         return (
             f"m=video {port} {proto} 96\r\n{crypto}a=rtpmap:96 H264/90000\r\n"
-            "a=fmtp:96 packetization-mode=1;profile-level-id=4D001E\r\na=sendrecv\r\n"
+            "a=fmtp:96 packetization-mode=1;profile-level-id=42001F\r\na=sendonly\r\n"
         )
 
     @staticmethod

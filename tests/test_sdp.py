@@ -67,6 +67,12 @@ def test_per_media_connection_line_wins():
     assert media_addr(sdp, "video") == ("1.1.1.1", 20)
 
 
+def test_zero_port_media_line_is_rejected():
+    sdp = parse_sdp("v=0\r\nc=IN IP4 1.1.1.1\r\nm=audio 10 RTP/AVP 0\r\nm=video 0 RTP/AVP 96\r\n")
+    assert media_addr(sdp, "audio") == ("1.1.1.1", 10)
+    assert media_addr(sdp, "video") is None
+
+
 def test_door_answer_template_carries_media_lines():
     sdp = parse_sdp(sdp_answer_firmware("10000000003", "10.0.0.5", 40000, 40002))
     assert media_addr(sdp, "audio") == ("10.0.0.5", 40000)
