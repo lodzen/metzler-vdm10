@@ -361,15 +361,15 @@ tunneled method + permission check (constants resolved from the binary):</p>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">0x117001</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0x8000</span></code> (write)</p></td>
-<td><p>DELETE</p></td>
+<td><p>PUT (modify — client-verified: <code class="docutils literal notranslate"><span class="pre">sdkc_MakeXmlHeader(…,0x117001)</span></code> precedes the <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">…/channels/%d</span></code> literal)</p></td>
 </tr>
 <tr class="row-even"><td><p><strong><code class="docutils literal notranslate"><span class="pre">0x117002</span></code></strong></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0x8000</span></code> (write)</p></td>
-<td><p><strong>POST</strong> — exactly what the pairing client uses</p></td>
+<td><p><strong>POST</strong> — exactly what the pairing client uses (client-verified)</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">0x117003</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0x8000</span></code> (write)</p></td>
-<td><p>PUT</p></td>
+<td><p>DELETE (client-verified: <code class="docutils literal notranslate"><span class="pre">sdkc_DeleteIOT_channel</span></code> uses 0x117003; matches the live session)</p></td>
 </tr>
 </tbody>
 </table>
@@ -498,23 +498,25 @@ unencrypted frames with a skippable checksum on fresh sessions).</p></li>
 <section id="open-unverified">
 <h2>7. Open / unverified<a class="headerlink" href="#open-unverified" title="Link to this heading"></a></h2>
 <ul class="simple">
-<li><p>Whether the server accepts the IOT POST <strong>plaintext</strong> (AES flag byte
-+0x07 clear) — the per-frame flag makes it plausible, but only the
-firmware client (which always encrypts) is proven. Live-test first
-variant.</p></li>
-<li><p>Whether <code class="docutils literal notranslate"><span class="pre">config_sdk_password_protection_enabled</span></code> (cfg+0x327ea) is on in
-production units — decides if plaintext-HMAC SDK login works at all
-(live-test signature: status 5 / no challenge response).</p></li>
+<li><p>~~Whether the server accepts the IOT POST plaintext~~ — <strong>live-verified
+2026-11-30: YES</strong> on the test unit (flag byte +0x07 clear, POST succeeded,
+row created). AES layer optional for reimplementations.</p></li>
+<li><p>~~Whether password protection is on in production units~~ — <strong>live-verified
+2026-11-30: OFF</strong> on the test unit (plaintext-HMAC login, status 1).
+Still a per-unit config flag — re-check on each new unit.</p></li>
 <li><p>Exact bytes of the framing dwords and the meaning of flag bits in the
 encrypted envelope (offsets inferred from <code class="docutils literal notranslate"><span class="pre">sdkc_sdk_srv_aes128_encrypted_data</span></code>;
 the <code class="docutils literal notranslate"><span class="pre">0x39</span></code>/<code class="docutils literal notranslate"><span class="pre">0x2d</span></code> lengths are consistent but field semantics are
 inferred, not proven).</p></li>
 <li><p>Some JSON key strings server-side are double-pointer literals the
 resolver didn’t recover (<code class="docutils literal notranslate"><span class="pre">DAT_00310a20/0x28…0x70</span></code>); key names above
-come from the client builder + validation order, not from the server’s
-own strings. Now resolvable: the extracted v2 <code class="docutils literal notranslate"><span class="pre">hicore</span></code> is at
-<code class="docutils literal notranslate"><span class="pre">fw2_extracted/trees/vistalk/hicore</span></code> (re-carved per <code class="docutils literal notranslate"><span class="pre">VDM10_2.0/README.md</span></code>
-recipe) — read the <code class="docutils literal notranslate"><span class="pre">.rodata</span></code> bytes at those addresses directly.</p></li>
+come from the client builder + validation order. Now resolvable: the
+extracted v2 <code class="docutils literal notranslate"><span class="pre">hicore</span></code> is at <code class="docutils literal notranslate"><span class="pre">fw2_extracted/trees/vistalk/hicore</span></code>.</p></li>
+<li><p><strong>Live addition (2026-11-30):</strong> mandatory fields beyond the static read —
+<code class="docutils literal notranslate"><span class="pre">protocol:</span> <span class="pre">&quot;tcp&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">addressingFormatType:</span> <span class="pre">&quot;ipaddress&quot;</span></code> (missing → SDK
+status 33 / <code class="docutils literal notranslate"><span class="pre">MessageParametersLack</span></code>), <code class="docutils literal notranslate"><span class="pre">serialNumber</span></code> exactly 9 chars.
+The static mapping of <code class="docutils literal notranslate"><span class="pre">isapi_checkstring_code(...,9)</span></code> needs correction:
+it constrains the serial, not only IOTProtocolType.</p></li>
 <li><p>Whether plain HTTP(S) ISAPI is exposed on the indoor at all, and which
 auth it carries (digest vs. SHA256 session login).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">protocol</span></code> field value (unresolved literal <code class="docutils literal notranslate"><span class="pre">DAT_00a9a350</span></code> client-side —
