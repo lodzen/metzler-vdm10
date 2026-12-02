@@ -497,7 +497,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="LocalMediaBridge">
-<a class="viewcode-back" href="../../../api/metzler.media.local.html#metzler.media.local.LocalMediaBridge">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.local.html#metzler.LocalMediaBridge">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">LocalMediaBridge</span><span class="p">(</span><span class="n">threading</span><span class="o">.</span><span class="n">Thread</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Door RTP &lt;-&gt; local speaker/mic via aplay/arecord; optional video pipe to ffplay."""</span>
 
@@ -547,7 +547,7 @@ window.runMermaid = runMermaid;</script>
             <span class="k">return</span> <span class="kc">None</span>
 
 <div class="viewcode-block" id="LocalMediaBridge.start">
-<a class="viewcode-back" href="../../../api/metzler.media.local.html#metzler.media.local.LocalMediaBridge.start">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.local.html#metzler.LocalMediaBridge.start">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">start</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">o</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">o</span>
         <span class="n">dev</span> <span class="o">=</span> <span class="n">o</span><span class="o">.</span><span class="n">alsa_device</span>
@@ -575,7 +575,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="LocalMediaBridge.rx_loop">
-<a class="viewcode-back" href="../../../api/metzler.media.local.html#metzler.media.local.LocalMediaBridge.rx_loop">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.local.html#metzler.LocalMediaBridge.rx_loop">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">rx_loop</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""door -&gt; speaker (+ video -&gt; ffplay)"""</span>
         <span class="k">while</span> <span class="bp">self</span><span class="o">.</span><span class="n">running</span><span class="p">:</span>
@@ -594,7 +594,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="LocalMediaBridge.on_packet">
-<a class="viewcode-back" href="../../../api/metzler.media.local.html#metzler.media.local.LocalMediaBridge.on_packet">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.local.html#metzler.LocalMediaBridge.on_packet">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">on_packet</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">sock</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">addr</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""one RTP packet from the door: classify audio/video, then play it"""</span>
         <span class="n">pt</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">&amp;</span> <span class="mh">0x7F</span>
@@ -650,7 +650,7 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="sa">b</span><span class="s2">"</span><span class="se">\xff</span><span class="s2">"</span> <span class="o">*</span> <span class="mi">160</span>  <span class="c1"># ulaw silence</span>
 
 <div class="viewcode-block" id="LocalMediaBridge.tx_loop">
-<a class="viewcode-back" href="../../../api/metzler.media.local.html#metzler.media.local.LocalMediaBridge.tx_loop">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.local.html#metzler.LocalMediaBridge.tx_loop">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">tx_loop</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""mic/tone -&gt; door"""</span>
         <span class="k">while</span> <span class="bp">self</span><span class="o">.</span><span class="n">running</span><span class="p">:</span>
@@ -672,7 +672,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="LocalMediaBridge.stop">
-<a class="viewcode-back" href="../../../api/metzler.media.local.html#metzler.media.local.LocalMediaBridge.stop">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.local.html#metzler.LocalMediaBridge.stop">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">stop</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">running</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>

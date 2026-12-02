@@ -475,7 +475,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="parse_sdp">
-<a class="viewcode-back" href="../../../api/metzler.sip.sdp.html#metzler.sip.sdp.parse_sdp">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.sip.sdp.html#metzler.parse_sdp">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">parse_sdp</span><span class="p">(</span><span class="n">body</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""-&gt; {ip, media:[{type, port, formats}]}"""</span>
     <span class="n">ip</span> <span class="o">=</span> <span class="kc">None</span>
@@ -505,7 +505,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="media_addr">
-<a class="viewcode-back" href="../../../api/metzler.sip.sdp.html#metzler.sip.sdp.media_addr">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.sip.sdp.html#metzler.media_addr">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">media_addr</span><span class="p">(</span><span class="n">sdp</span><span class="p">,</span> <span class="n">mtype</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""-&gt; (ip, port) of the first enabled media line of `mtype`, or None"""</span>
     <span class="n">m</span> <span class="o">=</span> <span class="nb">next</span><span class="p">((</span><span class="n">m</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">sdp</span><span class="p">[</span><span class="s2">"media"</span><span class="p">]</span> <span class="k">if</span> <span class="n">m</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="n">mtype</span><span class="p">),</span> <span class="kc">None</span><span class="p">)</span>
@@ -514,7 +514,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="telephone_event_pt">
-<a class="viewcode-back" href="../../../api/metzler.sip.sdp.html#metzler.sip.sdp.telephone_event_pt">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.sip.sdp.html#metzler.telephone_event_pt">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">telephone_event_pt</span><span class="p">(</span><span class="n">sdp</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""negotiated telephone-event PT from an answer's audio m-line, or None.</span>
 <span class="sd">    The answer may remap the offered 101 - and may drop the codec entirely</span>
@@ -531,7 +531,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="sdp_answer_firmware">
-<a class="viewcode-back" href="../../../api/metzler.sip.sdp.html#metzler.sip.sdp.sdp_answer_firmware">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.sip.sdp.html#metzler.sdp_answer_firmware">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">sdp_answer_firmware</span><span class="p">(</span><span class="n">num</span><span class="p">,</span> <span class="n">ip</span><span class="p">,</span> <span class="n">audio_port</span><span class="p">,</span> <span class="n">video_port</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""the exact template hicore emits (FUN_000dd18c)"""</span>
     <span class="k">return</span> <span class="p">(</span>
@@ -548,7 +548,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="sdp_answer_talkback">
-<a class="viewcode-back" href="../../../api/metzler.sip.sdp.html#metzler.sip.sdp.sdp_answer_talkback">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.sip.sdp.html#metzler.sdp_answer_talkback">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">sdp_answer_talkback</span><span class="p">(</span><span class="n">serial</span><span class="p">,</span> <span class="n">ip</span><span class="p">,</span> <span class="n">audio_port</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">video_port</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">opts</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""the real 200 OK SDP a hicore station emits when answering an EXTENSION call</span>
 <span class="sd">    (sess+0x7c == 3 -&gt; FUN_000dd18c header-only path, sip_client.c ~5968/6160).</span>

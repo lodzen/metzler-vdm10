@@ -480,7 +480,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="set_rtp_range">
-<a class="viewcode-back" href="../../../api/metzler.media.rtp.html#metzler.media.rtp.set_rtp_range">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.rtp.html#metzler.set_rtp_range">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">set_rtp_range</span><span class="p">(</span><span class="n">lo</span><span class="p">,</span> <span class="n">hi</span><span class="p">):</span>
     <span class="k">global</span> <span class="n">RTP_RANGE</span>
     <span class="n">RTP_RANGE</span> <span class="o">=</span> <span class="p">(</span><span class="n">lo</span><span class="p">,</span> <span class="n">hi</span><span class="p">)</span></div>
@@ -488,7 +488,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="bind_rtp">
-<a class="viewcode-back" href="../../../api/metzler.media.rtp.html#metzler.media.rtp.bind_rtp">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.rtp.html#metzler.bind_rtp">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">bind_rtp</span><span class="p">(</span><span class="n">sock</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""bind an RTP socket inside the configured port range (any port if unset)"""</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">RTP_RANGE</span><span class="p">:</span>
@@ -505,7 +505,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="is_rtp">
-<a class="viewcode-back" href="../../../api/metzler.media.rtp.html#metzler.media.rtp.is_rtp">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.rtp.html#metzler.is_rtp">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">is_rtp</span><span class="p">(</span><span class="n">pkt</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""RTP (not RTCP: PT 72..76 once the marker bit is masked off)"""</span>
     <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">pkt</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">12</span> <span class="ow">and</span> <span class="p">(</span><span class="n">pkt</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&gt;&gt;</span> <span class="mi">6</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span> <span class="ow">and</span> <span class="ow">not</span> <span class="mi">72</span> <span class="o">&lt;=</span> <span class="p">(</span><span class="n">pkt</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">&amp;</span> <span class="mh">0x7F</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">76</span></div>
@@ -513,7 +513,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="RtpRelay">
-<a class="viewcode-back" href="../../../api/metzler.media.rtp.html#metzler.media.rtp.RtpRelay">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.rtp.html#metzler.RtpRelay">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">RtpRelay</span><span class="p">(</span><span class="n">threading</span><span class="o">.</span><span class="n">Thread</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Bidirectional UDP relay between door-side and provider-side endpoints."""</span>
 
@@ -536,7 +536,7 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">port_b</span>
 
 <div class="viewcode-block" id="RtpRelay.set_peer">
-<a class="viewcode-back" href="../../../api/metzler.media.rtp.html#metzler.media.rtp.RtpRelay.set_peer">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.rtp.html#metzler.RtpRelay.set_peer">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">set_peer</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">a</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">a</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">peer_a</span> <span class="o">=</span> <span class="n">a</span>
@@ -559,7 +559,7 @@ window.runMermaid = runMermaid;</script>
             <span class="bp">self</span><span class="o">.</span><span class="n">sock_a</span><span class="o">.</span><span class="n">sendto</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">peer_a</span><span class="p">)</span>
 
 <div class="viewcode-block" id="RtpRelay.run">
-<a class="viewcode-back" href="../../../api/metzler.media.rtp.html#metzler.media.rtp.RtpRelay.run">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.rtp.html#metzler.RtpRelay.run">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">socks</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">sock_a</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sock_b</span><span class="p">]</span>
         <span class="k">while</span> <span class="bp">self</span><span class="o">.</span><span class="n">running</span><span class="p">:</span>
@@ -585,7 +585,7 @@ window.runMermaid = runMermaid;</script>
             <span class="bp">self</span><span class="o">.</span><span class="n">_to_a</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
 
 <div class="viewcode-block" id="RtpRelay.stop">
-<a class="viewcode-back" href="../../../api/metzler.media.rtp.html#metzler.media.rtp.RtpRelay.stop">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.rtp.html#metzler.RtpRelay.stop">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">stop</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">running</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sock_a</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sock_b</span><span class="p">):</span>

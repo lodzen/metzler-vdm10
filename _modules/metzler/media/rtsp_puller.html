@@ -482,7 +482,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="RtspPuller">
-<a class="viewcode-back" href="../../../api/metzler.media.rtsp_puller.html#metzler.media.rtsp_puller.RtspPuller">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.rtsp_puller.html#metzler.RtspPuller">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">RtspPuller</span><span class="p">(</span><span class="n">threading</span><span class="o">.</span><span class="n">Thread</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""pulls the caller's rtsp://&lt;caller&gt;:554 stream -&gt; their audio to the speaker,</span>
 <span class="sd">    their video to ffplay. The callee side of the symmetric intercom pull."""</span>
@@ -496,7 +496,7 @@ window.runMermaid = runMermaid;</script>
         <span class="bp">self</span><span class="o">.</span><span class="n">seen</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
 
 <div class="viewcode-block" id="RtspPuller.run">
-<a class="viewcode-back" href="../../../api/metzler.media.rtsp_puller.html#metzler.media.rtsp_puller.RtspPuller.run">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.rtsp_puller.html#metzler.RtspPuller.run">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">uri</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"rtsp://</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">host</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">o</span><span class="o">.</span><span class="n">rtsp_port</span><span class="si">}</span><span class="s2">/ch1/main/av_stream"</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">tok</span> <span class="o">=</span> <span class="n">base64</span><span class="o">.</span><span class="n">b64encode</span><span class="p">(</span><span class="sa">f</span><span class="s2">"admin:</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">o</span><span class="o">.</span><span class="n">password</span><span class="si">}</span><span class="s2">"</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span>
@@ -594,7 +594,7 @@ window.runMermaid = runMermaid;</script>
             <span class="bp">self</span><span class="o">.</span><span class="n">on_audio</span><span class="p">(</span><span class="n">frame</span><span class="p">[</span><span class="mi">12</span><span class="p">:])</span>
 
 <div class="viewcode-block" id="RtspPuller.stop">
-<a class="viewcode-back" href="../../../api/metzler.media.rtsp_puller.html#metzler.media.rtsp_puller.RtspPuller.stop">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.rtsp_puller.html#metzler.RtspPuller.stop">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">stop</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">running</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="k">try</span><span class="p">:</span>

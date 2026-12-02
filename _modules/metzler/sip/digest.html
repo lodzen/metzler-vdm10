@@ -476,14 +476,14 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="md5">
-<a class="viewcode-back" href="../../../api/metzler.sip.digest.html#metzler.sip.digest.md5">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.sip.digest.html#metzler.md5">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">md5</span><span class="p">(</span><span class="n">s</span><span class="p">):</span>
     <span class="k">return</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">md5</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span></div>
 
 
 
 <div class="viewcode-block" id="digest_response">
-<a class="viewcode-back" href="../../../api/metzler.sip.digest.html#metzler.sip.digest.digest_response">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.sip.digest.html#metzler.digest_response">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">digest_response</span><span class="p">(</span><span class="n">auth_hdr</span><span class="p">,</span> <span class="n">method</span><span class="p">,</span> <span class="n">uri</span><span class="p">,</span> <span class="n">username</span><span class="p">,</span> <span class="n">password</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""RFC 2617/8760 digest - honors the server's algorithm= (MD5 or SHA-256).</span>
 <span class="sd">    Params may be quoted or bare (linphone sends algorithm=SHA-256 unquoted)."""</span>

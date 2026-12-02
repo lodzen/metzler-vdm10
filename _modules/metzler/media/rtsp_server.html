@@ -524,7 +524,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="RtspServer">
-<a class="viewcode-back" href="../../../api/metzler.media.rtsp_server.html#metzler.media.rtsp_server.RtspServer">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.rtsp_server.html#metzler.RtspServer">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">RtspServer</span><span class="p">(</span><span class="n">threading</span><span class="o">.</span><span class="n">Thread</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""hikvision-style RTSP server on :554 - the caller pulls our stream here.</span>
 <span class="sd">    DESCRIBE always advertises video+audio (mandatory for their client); the</span>
@@ -542,7 +542,7 @@ window.runMermaid = runMermaid;</script>
         <span class="bp">self</span><span class="o">.</span><span class="n">running</span> <span class="o">=</span> <span class="kc">True</span>
 
 <div class="viewcode-block" id="RtspServer.run">
-<a class="viewcode-back" href="../../../api/metzler.media.rtsp_server.html#metzler.media.rtsp_server.RtspServer.run">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.rtsp_server.html#metzler.RtspServer.run">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">while</span> <span class="bp">self</span><span class="o">.</span><span class="n">running</span><span class="p">:</span>
             <span class="k">try</span><span class="p">:</span>
@@ -553,7 +553,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="RtspServer.handle">
-<a class="viewcode-back" href="../../../api/metzler.media.rtsp_server.html#metzler.media.rtsp_server.RtspServer.handle">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.rtsp_server.html#metzler.RtspServer.handle">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">handle</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">conn</span><span class="p">,</span> <span class="n">addr</span><span class="p">):</span>
         <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"RTSP client connected: </span><span class="si">%s</span><span class="s2">:</span><span class="si">%d</span><span class="s2">"</span><span class="p">,</span> <span class="o">*</span><span class="n">addr</span><span class="p">)</span>
         <span class="n">conn</span><span class="o">.</span><span class="n">settimeout</span><span class="p">(</span><span class="mi">30</span><span class="p">)</span>
@@ -598,7 +598,7 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="n">out</span>
 
 <div class="viewcode-block" id="RtspServer.stream">
-<a class="viewcode-back" href="../../../api/metzler.media.rtsp_server.html#metzler.media.rtsp_server.RtspServer.stream">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.rtsp_server.html#metzler.RtspServer.stream">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">stream</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">conn</span><span class="p">,</span> <span class="n">wlock</span><span class="p">,</span> <span class="n">playing</span><span class="p">,</span> <span class="n">chmap</span><span class="p">,</span> <span class="n">ssrcs</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""send the stream exactly like a real indoor unit serves it:</span>
 <span class="sd">        the SDP advertises video+audio (their client requires the video track),</span>

@@ -484,7 +484,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="srtp_available">
-<a class="viewcode-back" href="../../../api/metzler.media.srtp.html#metzler.media.srtp.srtp_available">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.srtp.html#metzler.srtp_available">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">srtp_available</span><span class="p">():</span>
 <span class="w">    </span><span class="sd">"""SRTP needs AES from the optional 'cryptography' package; everything</span>
 <span class="sd">    else in this script is stdlib, so it still runs standalone without it"""</span>
@@ -504,7 +504,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="Srtp">
-<a class="viewcode-back" href="../../../api/metzler.media.srtp.html#metzler.media.srtp.Srtp">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.srtp.html#metzler.Srtp">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">Srtp</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""One direction of an RFC 3711 SRTP stream, suite AES_CM_128_HMAC_SHA1_80</span>
 <span class="sd">    (the SDES default Linphone accepts). Key-derivation rate 0, no MKI.</span>
@@ -525,7 +525,7 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="p">(</span><span class="n">x</span> <span class="o">&lt;&lt;</span> <span class="mi">16</span><span class="p">)</span><span class="o">.</span><span class="n">to_bytes</span><span class="p">(</span><span class="mi">16</span><span class="p">,</span> <span class="s2">"big"</span><span class="p">)</span>
 
 <div class="viewcode-block" id="Srtp.from_inline">
-<a class="viewcode-back" href="../../../api/metzler.media.srtp.html#metzler.media.srtp.Srtp.from_inline">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.srtp.html#metzler.Srtp.from_inline">[docs]</a>
     <span class="nd">@classmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">from_inline</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">b64</span><span class="p">):</span>
         <span class="n">raw</span> <span class="o">=</span> <span class="n">base64</span><span class="o">.</span><span class="n">b64decode</span><span class="p">(</span><span class="n">b64</span><span class="p">)</span>
@@ -547,7 +547,7 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="n">hmac</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">k_a</span><span class="p">,</span> <span class="n">authed</span> <span class="o">+</span> <span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s2">"&gt;I"</span><span class="p">,</span> <span class="n">roc</span><span class="p">),</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha1</span><span class="p">)</span><span class="o">.</span><span class="n">digest</span><span class="p">()[:</span> <span class="bp">self</span><span class="o">.</span><span class="n">TAG</span><span class="p">]</span>
 
 <div class="viewcode-block" id="Srtp.protect">
-<a class="viewcode-back" href="../../../api/metzler.media.srtp.html#metzler.media.srtp.Srtp.protect">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.srtp.html#metzler.Srtp.protect">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">protect</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pkt</span><span class="p">):</span>
         <span class="n">seq</span><span class="p">,</span> <span class="n">ssrc</span> <span class="o">=</span> <span class="n">struct</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="s2">"&gt;H"</span><span class="p">,</span> <span class="n">pkt</span><span class="p">[</span><span class="mi">2</span><span class="p">:</span><span class="mi">4</span><span class="p">])[</span><span class="mi">0</span><span class="p">],</span> <span class="n">struct</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="s2">"&gt;I"</span><span class="p">,</span> <span class="n">pkt</span><span class="p">[</span><span class="mi">8</span><span class="p">:</span><span class="mi">12</span><span class="p">])[</span><span class="mi">0</span><span class="p">]</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">last_seq</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">seq</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">last_seq</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">last_seq</span> <span class="o">-</span> <span class="n">seq</span> <span class="o">&gt;</span> <span class="mh">0x8000</span><span class="p">:</span>
@@ -567,7 +567,7 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">roc</span> <span class="o">+</span> <span class="mi">1</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">last_seq</span> <span class="o">-</span> <span class="mh">0x8000</span> <span class="o">&gt;</span> <span class="n">seq</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">roc</span>
 
 <div class="viewcode-block" id="Srtp.unprotect">
-<a class="viewcode-back" href="../../../api/metzler.media.srtp.html#metzler.media.srtp.Srtp.unprotect">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.srtp.html#metzler.Srtp.unprotect">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">unprotect</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pkt</span><span class="p">):</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">pkt</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">12</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">TAG</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">None</span>
@@ -585,7 +585,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="SrtpSession">
-<a class="viewcode-back" href="../../../api/metzler.media.srtp.html#metzler.media.srtp.SrtpSession">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.srtp.html#metzler.SrtpSession">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">SrtpSession</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""both directions of one media stream: tx from our offered key, rx from</span>
 <span class="sd">    the key in the peer's answer (a=crypto). `inline` is our SDP key."""</span>
@@ -597,13 +597,13 @@ window.runMermaid = runMermaid;</script>
         <span class="bp">self</span><span class="o">.</span><span class="n">rx</span> <span class="o">=</span> <span class="kc">None</span>
 
 <div class="viewcode-block" id="SrtpSession.crypto_attr">
-<a class="viewcode-back" href="../../../api/metzler.media.srtp.html#metzler.media.srtp.SrtpSession.crypto_attr">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.srtp.html#metzler.SrtpSession.crypto_attr">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">crypto_attr</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="sa">f</span><span class="s2">"a=crypto:1 </span><span class="si">{</span><span class="n">SRTP_SUITE</span><span class="si">}</span><span class="s2"> inline:</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">inline</span><span class="si">}</span><span class="se">\r\n</span><span class="s2">"</span></div>
 
 
 <div class="viewcode-block" id="SrtpSession.accept_answer">
-<a class="viewcode-back" href="../../../api/metzler.media.srtp.html#metzler.media.srtp.SrtpSession.accept_answer">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.srtp.html#metzler.SrtpSession.accept_answer">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">accept_answer</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">media</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""bind the rx key from the answered m= line; False if the peer</span>
 <span class="sd">        answered without SRTP (plain RTP fallback)"""</span>
