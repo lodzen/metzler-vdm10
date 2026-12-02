@@ -477,7 +477,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="Packet">
-<a class="viewcode-back" href="../../../api/metzler.sip.message.html#metzler.Packet">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.sip.message.html#metzler.sip.message.Packet">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">Packet</span><span class="p">(</span><span class="nb">list</span><span class="p">):</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
@@ -485,7 +485,7 @@ window.runMermaid = runMermaid;</script>
         <span class="bp">self</span><span class="o">.</span><span class="n">body</span> <span class="o">=</span> <span class="s2">""</span>
 
 <div class="viewcode-block" id="Packet.set">
-<a class="viewcode-back" href="../../../api/metzler.sip.message.html#metzler.Packet.set">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.sip.message.html#metzler.sip.message.Packet.set">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">set</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">replace</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">kk</span><span class="p">,</span> <span class="n">_</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
@@ -496,7 +496,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="Packet.get">
-<a class="viewcode-back" href="../../../api/metzler.sip.message.html#metzler.Packet.get">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.sip.message.html#metzler.sip.message.Packet.get">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span>
         <span class="k">for</span> <span class="n">kk</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="bp">self</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">kk</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="n">k</span><span class="o">.</span><span class="n">lower</span><span class="p">():</span>
@@ -505,13 +505,13 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="Packet.get_all">
-<a class="viewcode-back" href="../../../api/metzler.sip.message.html#metzler.Packet.get_all">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.sip.message.html#metzler.sip.message.Packet.get_all">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_all</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span>
         <span class="k">return</span> <span class="p">[</span><span class="n">v</span> <span class="k">for</span> <span class="n">kk</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="bp">self</span> <span class="k">if</span> <span class="n">kk</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="n">k</span><span class="o">.</span><span class="n">lower</span><span class="p">()]</span></div>
 
 
 <div class="viewcode-block" id="Packet.parse">
-<a class="viewcode-back" href="../../../api/metzler.sip.message.html#metzler.Packet.parse">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.sip.message.html#metzler.sip.message.Packet.parse">[docs]</a>
     <span class="nd">@staticmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">parse</span><span class="p">(</span><span class="n">data</span><span class="p">):</span>
         <span class="n">p</span> <span class="o">=</span> <span class="n">Packet</span><span class="p">()</span>
@@ -536,7 +536,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="sip_uri">
-<a class="viewcode-back" href="../../../api/metzler.sip.message.html#metzler.sip_uri">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.sip.message.html#metzler.sip.message.sip_uri">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">sip_uri</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">domain</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""'6000' (Asterisk extension) or 'user@host' -&gt; full sip: URI"""</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">target</span> <span class="ow">or</span> <span class="n">target</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="s2">"sip:"</span><span class="p">,</span> <span class="s2">"sips:"</span><span class="p">)):</span>
@@ -546,7 +546,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="uri_of">
-<a class="viewcode-back" href="../../../api/metzler.sip.message.html#metzler.uri_of">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.sip.message.html#metzler.sip.message.uri_of">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">uri_of</span><span class="p">(</span><span class="n">header</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""'"Name" &lt;sip:x@y&gt;;tag=1' (Contact/To/From value) -&gt; 'sip:x@y'"""</span>
     <span class="k">return</span> <span class="p">(</span><span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s2">"&lt;(.*?)&gt;"</span><span class="p">,</span> <span class="n">header</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[</span><span class="n">header</span><span class="o">.</span><span class="n">strip</span><span class="p">()])[</span><span class="mi">0</span><span class="p">]</span></div>
@@ -554,7 +554,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="userpart">
-<a class="viewcode-back" href="../../../api/metzler.sip.message.html#metzler.userpart">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.sip.message.html#metzler.sip.message.userpart">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">userpart</span><span class="p">(</span><span class="n">header</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""'"Name" &lt;sip:10000000003@1.2.3.4&gt;;tag=x' -&gt; '10000000003'"""</span>
     <span class="n">uri</span> <span class="o">=</span> <span class="n">uri_of</span><span class="p">(</span><span class="n">header</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">":"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
@@ -564,21 +564,21 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="call_id">
-<a class="viewcode-back" href="../../../api/metzler.sip.message.html#metzler.call_id">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.sip.message.html#metzler.sip.message.call_id">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">call_id</span><span class="p">():</span>
     <span class="k">return</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">random</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="s2">"0123456789"</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">10</span><span class="p">))</span></div>
 
 
 
 <div class="viewcode-block" id="tag">
-<a class="viewcode-back" href="../../../api/metzler.sip.message.html#metzler.tag">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.sip.message.html#metzler.sip.message.tag">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">tag</span><span class="p">():</span>
     <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">random</span><span class="o">.</span><span class="n">getrandbits</span><span class="p">(</span><span class="mi">32</span><span class="p">)</span><span class="si">:</span><span class="s2">08x</span><span class="si">}</span><span class="s2">"</span></div>
 
 
 
 <div class="viewcode-block" id="branch">
-<a class="viewcode-back" href="../../../api/metzler.sip.message.html#metzler.branch">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.sip.message.html#metzler.sip.message.branch">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">branch</span><span class="p">():</span>
     <span class="k">return</span> <span class="sa">f</span><span class="s2">"z9hG4bK</span><span class="si">{</span><span class="n">random</span><span class="o">.</span><span class="n">getrandbits</span><span class="p">(</span><span class="mi">32</span><span class="p">)</span><span class="si">:</span><span class="s2">08x</span><span class="si">}</span><span class="s2">"</span></div>
 

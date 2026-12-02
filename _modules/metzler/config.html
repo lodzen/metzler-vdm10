@@ -474,7 +474,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="load_env">
-<a class="viewcode-back" href="../../api/metzler.config.html#metzler.load_env">[docs]</a>
+<a class="viewcode-back" href="../../api/metzler.config.html#metzler.config.load_env">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">load_env</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""minimal .env loader: KEY=VALUE lines, # comments, optional quotes"""</span>
     <span class="n">vals</span> <span class="o">=</span> <span class="p">{}</span>
@@ -493,7 +493,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="env_default">
-<a class="viewcode-back" href="../../api/metzler.config.html#metzler.env_default">[docs]</a>
+<a class="viewcode-back" href="../../api/metzler.config.html#metzler.config.env_default">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">env_default</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">cast</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
     <span class="n">v</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"INDOOR_"</span> <span class="o">+</span> <span class="n">key</span><span class="o">.</span><span class="n">upper</span><span class="p">(),</span> <span class="n">default</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">v</span> <span class="o">==</span> <span class="s2">""</span><span class="p">:</span>
@@ -505,7 +505,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="env_bool">
-<a class="viewcode-back" href="../../api/metzler.config.html#metzler.env_bool">[docs]</a>
+<a class="viewcode-back" href="../../api/metzler.config.html#metzler.config.env_bool">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">env_bool</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""INDOOR_&lt;KEY&gt; as a flag; unset -&gt; `default`"""</span>
     <span class="n">v</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"INDOOR_"</span> <span class="o">+</span> <span class="n">key</span><span class="o">.</span><span class="n">upper</span><span class="p">(),</span> <span class="s2">""</span><span class="p">))</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
@@ -514,7 +514,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="answer_policy">
-<a class="viewcode-back" href="../../api/metzler.config.html#metzler.answer_policy">[docs]</a>
+<a class="viewcode-back" href="../../api/metzler.config.html#metzler.config.answer_policy">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">answer_policy</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""INDOOR_AUTO_ANSWER: off | all | extension (only calls the main indoor places to us)"""</span>
     <span class="n">v</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">value</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>

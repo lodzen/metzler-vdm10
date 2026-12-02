@@ -476,7 +476,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="Call">
-<a class="viewcode-back" href="../../../api/metzler.station.call.html#metzler.Call">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.station.call.html#metzler.station.call.Call">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">Call</span><span class="p">:</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">station</span><span class="p">,</span> <span class="n">invite</span><span class="p">,</span> <span class="n">addr</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">st</span> <span class="o">=</span> <span class="n">station</span>
@@ -513,7 +513,7 @@ window.runMermaid = runMermaid;</script>
         <span class="bp">self</span><span class="o">.</span><span class="n">end_reason</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># set before _close_call: cancel|bye|timeout|declined|error|shutdown</span>
 
 <div class="viewcode-block" id="Call.stop">
-<a class="viewcode-back" href="../../../api/metzler.station.call.html#metzler.Call.stop">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.station.call.html#metzler.station.call.Call.stop">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">stop</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">state</span> <span class="o">=</span> <span class="s2">"ended"</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">audio</span><span class="p">:</span>

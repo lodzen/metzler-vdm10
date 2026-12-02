@@ -488,7 +488,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="IntercomMedia">
-<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.IntercomMedia">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.media.intercom.IntercomMedia">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">IntercomMedia</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""local-mode media for intercom calls: serves our mic over the shared RtspServer</span>
 <span class="sd">    and pulls the caller's stream. Owns aplay/arecord/ffplay like LocalMediaBridge."""</span>
@@ -516,7 +516,7 @@ window.runMermaid = runMermaid;</script>
             <span class="k">return</span> <span class="kc">None</span>
 
 <div class="viewcode-block" id="IntercomMedia.start">
-<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.IntercomMedia.start">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.media.intercom.IntercomMedia.start">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">start</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">o</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">o</span>
         <span class="k">if</span> <span class="n">o</span><span class="o">.</span><span class="n">local_audio</span><span class="p">:</span>
@@ -535,7 +535,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="IntercomMedia.mic_frame">
-<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.IntercomMedia.mic_frame">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.media.intercom.IntercomMedia.mic_frame">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">mic_frame</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""called by RtspServer.stream - one 20ms ulaw frame"""</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">arecord</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">arecord</span><span class="o">.</span><span class="n">stdout</span><span class="p">:</span>
@@ -550,7 +550,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="IntercomMedia.on_audio">
-<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.IntercomMedia.on_audio">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.media.intercom.IntercomMedia.on_audio">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">on_audio</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ulaw</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">rx</span><span class="p">[</span><span class="kc">True</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">aplay</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">aplay</span><span class="o">.</span><span class="n">stdin</span><span class="p">:</span>
@@ -561,7 +561,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="IntercomMedia.on_video">
-<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.IntercomMedia.on_video">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.media.intercom.IntercomMedia.on_video">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">on_video</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">frame</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">rx</span><span class="p">[</span><span class="kc">False</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">ffplay</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">ffplay</span><span class="o">.</span><span class="n">stdin</span><span class="p">:</span>
@@ -572,7 +572,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="IntercomMedia.stop">
-<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.IntercomMedia.stop">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.media.intercom.IntercomMedia.stop">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">stop</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
             <span class="s2">"intercom media stopped: RTSP rx audio=</span><span class="si">%d</span><span class="s2"> video=</span><span class="si">%d</span><span class="s2">, tx audio=</span><span class="si">%d</span><span class="s2">"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">rx</span><span class="p">[</span><span class="kc">True</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">rx</span><span class="p">[</span><span class="kc">False</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">tx</span>
@@ -600,7 +600,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="IntercomVideoLeg">
-<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.IntercomVideoLeg">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.media.intercom.IntercomVideoLeg">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">IntercomVideoLeg</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""provider-facing video channel for door calls: repacks each pulled</span>
 <span class="sd">    H264 RTP frame as PT96 with our seq/ssrc (source timestamp kept) and</span>
@@ -618,7 +618,7 @@ window.runMermaid = runMermaid;</script>
         <span class="bp">self</span><span class="o">.</span><span class="n">tx</span> <span class="o">=</span> <span class="mi">0</span>
 
 <div class="viewcode-block" id="IntercomVideoLeg.forward">
-<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.IntercomVideoLeg.forward">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.media.intercom.IntercomVideoLeg.forward">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">frame</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""door's pulled RTP frame -&gt; provider leg (PT96, our seq/ssrc)"""</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">peer</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">12</span><span class="p">:</span>
@@ -641,7 +641,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="IntercomVideoLeg.close">
-<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.IntercomVideoLeg.close">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.media.intercom.IntercomVideoLeg.close">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">close</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">sock</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
@@ -652,7 +652,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="SipIntercomMedia">
-<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.SipIntercomMedia">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.media.intercom.SipIntercomMedia">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">SipIntercomMedia</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""provider-mode media for intercom calls (header-only SDP): pulls the</span>
 <span class="sd">    caller's rtsp://&lt;caller&gt;:554 PCMU and forwards it as RTP (PT0) to the SIP</span>
@@ -687,7 +687,7 @@ window.runMermaid = runMermaid;</script>
         <span class="bp">self</span><span class="o">.</span><span class="n">_last_dtmf_ts</span> <span class="o">=</span> <span class="mf">0.0</span>
 
 <div class="viewcode-block" id="SipIntercomMedia.start">
-<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.SipIntercomMedia.start">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.media.intercom.SipIntercomMedia.start">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">start</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">server</span><span class="o">.</span><span class="n">mic</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mic_frame</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">puller</span><span class="p">:</span>  <span class="c1"># re-entry (a racing leg won after early</span>
@@ -698,13 +698,13 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="SipIntercomMedia.set_provider">
-<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.SipIntercomMedia.set_provider">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.media.intercom.SipIntercomMedia.set_provider">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">set_provider</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">addr</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">peer</span> <span class="o">=</span> <span class="n">addr</span></div>
 
 
 <div class="viewcode-block" id="SipIntercomMedia.on_audio">
-<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.SipIntercomMedia.on_audio">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.media.intercom.SipIntercomMedia.on_audio">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">on_audio</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ulaw</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""caller's PCMU frame (320B/40ms) -&gt; provider RTP"""</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">rx</span><span class="p">[</span><span class="kc">True</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
@@ -722,7 +722,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="SipIntercomMedia.on_video">
-<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.SipIntercomMedia.on_video">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.media.intercom.SipIntercomMedia.on_video">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">on_video</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">frame</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">rx</span><span class="p">[</span><span class="kc">False</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">video</span><span class="p">:</span>  <span class="c1"># door call: forward the door's H264</span>
@@ -814,7 +814,7 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">DTMF_CHARS</span><span class="p">[</span><span class="n">ev</span><span class="p">]</span>
 
 <div class="viewcode-block" id="SipIntercomMedia.mic_frame">
-<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.SipIntercomMedia.mic_frame">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.media.intercom.SipIntercomMedia.mic_frame">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">mic_frame</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""called by RtspServer.stream - one 160B/20ms ulaw frame of PEER audio.</span>
 <span class="sd">        Shed to ~8 frames (160ms) first: the queue fills while early media</span>
@@ -834,7 +834,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="SipIntercomMedia.stop">
-<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.SipIntercomMedia.stop">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.intercom.html#metzler.media.intercom.SipIntercomMedia.stop">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">stop</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
             <span class="s2">"sip intercom media stopped: RTSP rx audio=</span><span class="si">%d</span><span class="s2"> video=</span><span class="si">%d</span><span class="s2">, tx audio=</span><span class="si">%d</span><span class="s2"> video=</span><span class="si">%d</span><span class="s2">"</span><span class="p">,</span>

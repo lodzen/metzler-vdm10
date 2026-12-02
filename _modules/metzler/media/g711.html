@@ -488,7 +488,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="alaw_to_pcm">
-<a class="viewcode-back" href="../../../api/metzler.media.g711.html#metzler.alaw_to_pcm">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.g711.html#metzler.media.g711.alaw_to_pcm">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">alaw_to_pcm</span><span class="p">(</span><span class="n">alaw</span><span class="p">):</span>
     <span class="k">return</span> <span class="sa">b</span><span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s2">"&lt;h"</span><span class="p">,</span> <span class="n">ALAW_DEC</span><span class="p">[</span><span class="n">b</span><span class="p">])</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">alaw</span><span class="p">)</span></div>
 
@@ -508,7 +508,7 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="ulaw_encode_sample">
-<a class="viewcode-back" href="../../../api/metzler.media.g711.html#metzler.ulaw_encode_sample">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.g711.html#metzler.media.g711.ulaw_encode_sample">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">ulaw_encode_sample</span><span class="p">(</span><span class="n">s</span><span class="p">):</span>
     <span class="k">if</span> <span class="n">s</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
         <span class="n">sign</span><span class="p">,</span> <span class="n">s</span> <span class="o">=</span> <span class="mh">0x80</span><span class="p">,</span> <span class="o">-</span><span class="n">s</span>
@@ -528,14 +528,14 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="ulaw_to_pcm">
-<a class="viewcode-back" href="../../../api/metzler.media.g711.html#metzler.ulaw_to_pcm">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.g711.html#metzler.media.g711.ulaw_to_pcm">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">ulaw_to_pcm</span><span class="p">(</span><span class="n">ulaw</span><span class="p">):</span>
     <span class="k">return</span> <span class="sa">b</span><span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s2">"&lt;h"</span><span class="p">,</span> <span class="n">ULAW_DEC</span><span class="p">[</span><span class="n">b</span><span class="p">])</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">ulaw</span><span class="p">)</span></div>
 
 
 
 <div class="viewcode-block" id="pcm_to_ulaw">
-<a class="viewcode-back" href="../../../api/metzler.media.g711.html#metzler.pcm_to_ulaw">[docs]</a>
+<a class="viewcode-back" href="../../../api/metzler.media.g711.html#metzler.media.g711.pcm_to_ulaw">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">pcm_to_ulaw</span><span class="p">(</span><span class="n">pcm</span><span class="p">):</span>
     <span class="k">return</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">ULAW_ENC</span><span class="p">[</span><span class="n">w</span> <span class="o">&amp;</span> <span class="mh">0xFFFF</span><span class="p">]</span> <span class="k">for</span> <span class="p">(</span><span class="n">w</span><span class="p">,)</span> <span class="ow">in</span> <span class="n">struct</span><span class="o">.</span><span class="n">iter_unpack</span><span class="p">(</span><span class="s2">"&lt;h"</span><span class="p">,</span> <span class="n">pcm</span><span class="p">))</span></div>
 
