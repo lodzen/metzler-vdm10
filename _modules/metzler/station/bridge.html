@@ -5,14 +5,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>metzler.station.bridge &mdash; vdm10-python 0.1.6 documentation</title>
+  <title>metzler.station.bridge &mdash; vdm10-python 0.1.7 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=6e0256f3"></script>
+      <script src="../../../_static/documentation_options.js?v=ca7ad2ea"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs";
@@ -685,9 +685,8 @@ window.runMermaid = runMermaid;</script>
         <span class="n">call</span><span class="o">.</span><span class="n">prov_established</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="n">call</span><span class="o">.</span><span class="n">state</span> <span class="o">=</span> <span class="s2">"established"</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_fire_event</span><span class="p">(</span><span class="s2">"answered"</span><span class="p">,</span> <span class="n">call</span><span class="p">)</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">call</span><span class="o">.</span><span class="n">provider_media</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_bind_srtp</span><span class="p">(</span><span class="n">call</span><span class="p">,</span> <span class="n">resp_sdp</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_connect_media</span><span class="p">(</span><span class="n">call</span><span class="p">,</span> <span class="n">prov_a</span><span class="p">,</span> <span class="n">media_addr</span><span class="p">(</span><span class="n">resp_sdp</span><span class="p">,</span> <span class="s2">"video"</span><span class="p">))</span></div>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_bind_srtp</span><span class="p">(</span><span class="n">call</span><span class="p">,</span> <span class="n">resp_sdp</span><span class="p">,</span> <span class="n">final</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_connect_media</span><span class="p">(</span><span class="n">call</span><span class="p">,</span> <span class="n">prov_a</span><span class="p">,</span> <span class="n">media_addr</span><span class="p">(</span><span class="n">resp_sdp</span><span class="p">,</span> <span class="s2">"video"</span><span class="p">))</span></div>
 
 
 <div class="viewcode-block" id="ProviderBridgeMixin.early_media">
@@ -706,7 +705,7 @@ window.runMermaid = runMermaid;</script>
         <span class="bp">self</span><span class="o">.</span><span class="n">_connect_media</span><span class="p">(</span><span class="n">call</span><span class="p">,</span> <span class="n">prov_a</span><span class="p">,</span> <span class="n">prov_v</span><span class="p">)</span></div>
 
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_bind_srtp</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">call</span><span class="p">,</span> <span class="n">resp_sdp</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_bind_srtp</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">call</span><span class="p">,</span> <span class="n">resp_sdp</span><span class="p">,</span> <span class="n">final</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">call</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"intercom"</span><span class="p">:</span>
             <span class="n">streams</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">"audio"</span><span class="p">,</span> <span class="n">call</span><span class="o">.</span><span class="n">media</span><span class="p">)]</span>
             <span class="k">if</span> <span class="n">call</span><span class="o">.</span><span class="n">media</span><span class="o">.</span><span class="n">video</span><span class="p">:</span>
@@ -721,6 +720,8 @@ window.runMermaid = runMermaid;</script>
         <span class="p">}</span>
         <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"provider media protection: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">=</span><span class="si">{</span><span class="n">v</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">modes</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
         <span class="k">if</span> <span class="n">call</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"intercom"</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">final</span><span class="p">:</span>
+                <span class="n">call</span><span class="o">.</span><span class="n">media</span><span class="o">.</span><span class="n">srtp_strict</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="n">pt</span> <span class="o">=</span> <span class="n">telephone_event_pt</span><span class="p">(</span><span class="n">resp_sdp</span><span class="p">)</span>
             <span class="n">call</span><span class="o">.</span><span class="n">media</span><span class="o">.</span><span class="n">dtmf_pt</span> <span class="o">=</span> <span class="n">pt</span>
             <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"provider telephone-event: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"PT </span><span class="si">{</span><span class="n">pt</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">pt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">"not negotiated"</span><span class="p">)</span>
@@ -734,15 +735,22 @@ window.runMermaid = runMermaid;</script>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_connect_media</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">call</span><span class="p">,</span> <span class="n">prov_a</span><span class="p">,</span> <span class="n">prov_v</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""latch the provider media peers and start the media threads"""</span>
+        <span class="n">first</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">call</span><span class="o">.</span><span class="n">provider_media</span>
         <span class="n">call</span><span class="o">.</span><span class="n">provider_media</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="k">if</span> <span class="n">call</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"intercom"</span><span class="p">:</span>
-            <span class="c1"># SipIntercomMedia feeds provider audio to rtsp.mic; the caller</span>
-            <span class="c1"># pulls :554 and hears the SIP peer</span>
-            <span class="k">if</span> <span class="n">prov_a</span><span class="p">:</span>
-                <span class="n">call</span><span class="o">.</span><span class="n">media</span><span class="o">.</span><span class="n">set_provider</span><span class="p">(</span><span class="n">prov_a</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">call</span><span class="o">.</span><span class="n">media</span><span class="o">.</span><span class="n">video</span><span class="p">:</span>
-                <span class="n">call</span><span class="o">.</span><span class="n">media</span><span class="o">.</span><span class="n">video</span><span class="o">.</span><span class="n">peer</span> <span class="o">=</span> <span class="n">prov_v</span>  <span class="c1"># None kills the leg (fritz win)</span>
-            <span class="n">call</span><span class="o">.</span><span class="n">media</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_connect_intercom_media</span><span class="p">(</span><span class="n">call</span><span class="p">,</span> <span class="n">prov_a</span><span class="p">,</span> <span class="n">prov_v</span><span class="p">,</span> <span class="n">first</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_connect_door_media</span><span class="p">(</span><span class="n">call</span><span class="p">,</span> <span class="n">prov_a</span><span class="p">,</span> <span class="n">prov_v</span><span class="p">,</span> <span class="n">first</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_connect_intercom_media</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">call</span><span class="p">,</span> <span class="n">prov_a</span><span class="p">,</span> <span class="n">prov_v</span><span class="p">,</span> <span class="n">first</span><span class="p">):</span>
+        <span class="c1"># SipIntercomMedia feeds provider audio to rtsp.mic; the caller</span>
+        <span class="c1"># pulls :554 and hears the SIP peer</span>
+        <span class="k">if</span> <span class="n">prov_a</span><span class="p">:</span>
+            <span class="n">call</span><span class="o">.</span><span class="n">media</span><span class="o">.</span><span class="n">set_provider</span><span class="p">(</span><span class="n">prov_a</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">call</span><span class="o">.</span><span class="n">media</span><span class="o">.</span><span class="n">video</span><span class="p">:</span>
+            <span class="n">call</span><span class="o">.</span><span class="n">media</span><span class="o">.</span><span class="n">video</span><span class="o">.</span><span class="n">peer</span> <span class="o">=</span> <span class="n">prov_v</span>  <span class="c1"># None kills the leg (fritz win)</span>
+        <span class="n">call</span><span class="o">.</span><span class="n">media</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">first</span><span class="p">:</span>
             <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
                 <span class="s2">"</span><span class="si">%s</span><span class="s2"> media streaming (rtsp :</span><span class="si">%d</span><span class="s2">, peer audio </span><span class="si">%s</span><span class="s2"> video </span><span class="si">%s</span><span class="s2">)"</span><span class="p">,</span>
                 <span class="s2">"door"</span> <span class="k">if</span> <span class="n">call</span><span class="o">.</span><span class="n">door</span> <span class="k">else</span> <span class="s2">"intercom"</span><span class="p">,</span>
@@ -750,11 +758,13 @@ window.runMermaid = runMermaid;</script>
                 <span class="n">prov_a</span><span class="p">,</span>
                 <span class="n">prov_v</span><span class="p">,</span>
             <span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">prov_a</span><span class="p">:</span>
-                <span class="n">call</span><span class="o">.</span><span class="n">audio</span><span class="o">.</span><span class="n">set_peer</span><span class="p">(</span><span class="n">b</span><span class="o">=</span><span class="n">prov_a</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">prov_v</span><span class="p">:</span>
-                <span class="n">call</span><span class="o">.</span><span class="n">video</span><span class="o">.</span><span class="n">set_peer</span><span class="p">(</span><span class="n">b</span><span class="o">=</span><span class="n">prov_v</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_connect_door_media</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">call</span><span class="p">,</span> <span class="n">prov_a</span><span class="p">,</span> <span class="n">prov_v</span><span class="p">,</span> <span class="n">first</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">prov_a</span><span class="p">:</span>
+            <span class="n">call</span><span class="o">.</span><span class="n">audio</span><span class="o">.</span><span class="n">set_peer</span><span class="p">(</span><span class="n">b</span><span class="o">=</span><span class="n">prov_a</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">prov_v</span><span class="p">:</span>
+            <span class="n">call</span><span class="o">.</span><span class="n">video</span><span class="o">.</span><span class="n">set_peer</span><span class="p">(</span><span class="n">b</span><span class="o">=</span><span class="n">prov_v</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">first</span><span class="p">:</span>
             <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
                 <span class="s2">"call established: door &lt;-&gt; SIP </span><span class="si">%s</span><span class="s2"> (audio </span><span class="si">%d</span><span class="s2">&lt;-&gt;</span><span class="si">%s</span><span class="s2">, video </span><span class="si">%d</span><span class="s2">&lt;-&gt;</span><span class="si">%s</span><span class="s2">)"</span><span class="p">,</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">o</span><span class="o">.</span><span class="n">sip_domain</span><span class="p">,</span>

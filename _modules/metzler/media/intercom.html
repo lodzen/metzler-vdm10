@@ -5,14 +5,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>metzler.media.intercom &mdash; vdm10-python 0.1.6 documentation</title>
+  <title>metzler.media.intercom &mdash; vdm10-python 0.1.7 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=6e0256f3"></script>
+      <script src="../../../_static/documentation_options.js?v=ca7ad2ea"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs";
@@ -683,6 +683,7 @@ window.runMermaid = runMermaid;</script>
         <span class="bp">self</span><span class="o">.</span><span class="n">_dropped</span> <span class="o">=</span> <span class="mi">0</span>  <span class="c1"># diagnostic: non-PT0 packets logged</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_srtp_ok</span> <span class="o">=</span> <span class="kc">False</span>  <span class="c1"># first authenticated peer packet seen</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_plain</span> <span class="o">=</span> <span class="mi">0</span>  <span class="c1"># pre-auth plain-RTP packets accepted</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">srtp_strict</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_last_dtmf</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_last_dtmf_ts</span> <span class="o">=</span> <span class="mf">0.0</span>
 
@@ -791,7 +792,10 @@ window.runMermaid = runMermaid;</script>
         <span class="k">if</span> <span class="n">out</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_srtp_ok</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="k">return</span> <span class="n">out</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_srtp_ok</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_srtp_ok</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">srtp_strict</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">payload_len</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="o">-</span> <span class="mi">12</span>
+        <span class="k">if</span> <span class="n">payload_len</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">payload_len</span> <span class="o">%</span> <span class="mi">160</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_plain</span> <span class="o">+=</span> <span class="mi">1</span>
         <span class="n">log</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"peer RTP: plain </span><span class="si">%d</span><span class="s2">B PT </span><span class="si">%d</span><span class="s2"> accepted pre-SRTP-auth"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">),</span> <span class="n">data</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">&amp;</span> <span class="mh">0x7F</span><span class="p">)</span>
