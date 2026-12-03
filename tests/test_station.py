@@ -1,6 +1,7 @@
 """IndoorStation signalling against captured/derived firmware behaviour.
 Outgoing packets are recorded (conftest.station_factory), never sent."""
 
+import struct
 import time
 
 import pytest
@@ -267,6 +268,68 @@ def test_answer_completes_both_legs(linphone_station):
     assert call.state == "established" and call.media.peer == ("10.9.9.9", 41002)
     if peer:
         assert call.media.srtp.rx is not None
+
+
+def test_200_ack_uses_the_authed_invites_cseq(linphone_station):
+    st = linphone_station
+    st.on_invite(intercom_invite(), CALLER)
+    st.on_response(
+        response(
+            provider_invites(st)[0],
+            "407 Proxy Authentication Required",
+            f"Proxy-Authenticate: {LINPHONE_CHALLENGE}",
+        ),
+        PROXY,
+    )
+    inv2 = provider_invites(st)[1]
+    body = (
+        "v=0\r\no=- 1 1 IN IP4 10.9.9.9\r\ns=-\r\nc=IN IP4 10.9.9.9\r\nt=0 0\r\n"
+        "m=audio 41002 RTP/AVP 0\r\na=rtpmap:0 PCMU/8000\r\n"
+    )
+    st.on_response(response(inv2, "200 OK", "Content-Type: application/sdp", body), PROXY)
+    ack = [p for p, _ in st.sent if p.status_line.startswith("ACK sip:alice@")][-1]
+    assert ack.get("CSeq") == "2 ACK"
+
+
+@pytest.mark.skipif(not srtp_available(), reason="cryptography not installed")
+def test_final_answer_rebinds_srtp_keys_after_early_media(linphone_station):
+    st = linphone_station
+    st.on_invite(intercom_invite(), CALLER)
+    inv = provider_invites(st)[0]
+    early_peer, final_peer = SrtpSession(), SrtpSession()
+
+    def body(peer):
+        return (
+            "v=0\r\no=- 1 1 IN IP4 10.9.9.9\r\ns=-\r\nc=IN IP4 10.9.9.9\r\nt=0 0\r\n"
+            "m=audio 41002 RTP/SAVP 0\r\n" + peer.crypto_attr() + "a=rtpmap:0 PCMU/8000\r\n"
+        )
+
+    st.on_response(response(inv, "183 Session Progress", "Content-Type: application/sdp", body(early_peer)), PROXY)
+    st.on_response(response(inv, "200 OK", "Content-Type: application/sdp", body(final_peer)), PROXY)
+    pkt = struct.pack(">BBHII", 0x80, 0, 7, 160, 0x1234) + b"\x2a" * 160
+    call = st.calls["extcall1"]
+    assert call.media.srtp.rx.unprotect(final_peer.tx.protect(pkt)) == pkt
+    assert call.media.srtp_strict
+
+
+def test_final_answer_relatches_the_media_peer_after_early_media(linphone_station):
+    st = linphone_station
+    st.on_invite(intercom_invite(), CALLER)
+    inv = provider_invites(st)[0]
+
+    def body(port):
+        return (
+            "v=0\r\no=- 1 1 IN IP4 10.9.9.9\r\ns=-\r\nc=IN IP4 10.9.9.9\r\nt=0 0\r\n"
+            f"m=audio {port} RTP/AVP 0\r\na=rtpmap:0 PCMU/8000\r\n"
+        )
+
+    st.on_response(response(inv, "183 Session Progress", "Content-Type: application/sdp", body(41002)), PROXY)
+    call = st.calls["extcall1"]
+    puller = call.media.puller
+    assert call.media.peer == ("10.9.9.9", 41002)
+    st.on_response(response(inv, "200 OK", "Content-Type: application/sdp", body(42002)), PROXY)
+    assert call.media.peer == ("10.9.9.9", 42002)
+    assert call.media.puller is puller
 
 
 def test_caller_hangup_cancels_or_byes_the_provider_leg(linphone_station):
@@ -1119,12 +1182,33 @@ def test_pre_key_plain_rtp_accepted_until_first_srtp_packet():
     media.dtmf_pt = media.on_dtmf = None
     media._dropped = media._plain = 0
     media._srtp_ok = False
+    media.srtp_strict = False
 
     rtp = lambda: st_.pack(">BBHII", 0x80, 0, 1, 0, 0x1234) + b"\x2a" * 160
     assert media._pcmu_payload(rtp()) == b"\x2a" * 160  # pre-key plain: accepted
     assert media._pcmu_payload(rtp() + b"TAG!") == b"\x2a" * 160  # auth ok
     assert media._srtp_ok and media._plain == 1
     assert media._pcmu_payload(rtp()) is None  # post-auth plain: dropped
+
+
+def test_failed_srtp_is_not_forwarded_as_plain_audio():
+    import struct as st_
+    from types import SimpleNamespace
+
+    from metzler.media.intercom import SipIntercomMedia
+
+    media = SipIntercomMedia.__new__(SipIntercomMedia)
+    media.srtp = SimpleNamespace(rx=SimpleNamespace(unprotect=lambda p: None))
+    media.dtmf_pt = media.on_dtmf = None
+    media._dropped = media._plain = 0
+    media._srtp_ok = False
+    media.srtp_strict = False
+
+    rtp = st_.pack(">BBHII", 0x80, 0, 1, 0, 0x1234) + b"\x2a" * 160
+    assert media._pcmu_payload(rtp) == b"\x2a" * 160
+    assert media._pcmu_payload(rtp + b"\0" * 10) is None
+    media.srtp_strict = True
+    assert media._pcmu_payload(rtp) is None
 
 
 def test_dtmf_ignored_before_established(station_factory, unlocks):

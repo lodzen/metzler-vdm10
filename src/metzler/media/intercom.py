@@ -184,6 +184,7 @@ class SipIntercomMedia:
         self._dropped = 0  # diagnostic: non-PT0 packets logged
         self._srtp_ok = False  # first authenticated peer packet seen
         self._plain = 0  # pre-auth plain-RTP packets accepted
+        self.srtp_strict = False
         self._last_dtmf = -1
         self._last_dtmf_ts = 0.0
 
@@ -280,7 +281,10 @@ class SipIntercomMedia:
         if out is not None:
             self._srtp_ok = True
             return out
-        if self._srtp_ok:
+        if self._srtp_ok or self.srtp_strict:
+            return None
+        payload_len = len(data) - 12
+        if payload_len <= 0 or payload_len % 160:
             return None
         self._plain += 1
         log.debug("peer RTP: plain %dB PT %d accepted pre-SRTP-auth", len(data), data[1] & 0x7F)
