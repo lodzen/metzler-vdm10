@@ -78,6 +78,7 @@
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="README.html">Firmware version comparison — V2.0.24 vs V2.2.100</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Registration — V2.0.24 vs V2.2.100</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#live-comparison-update-2026-12-02">Live comparison update — 2026-12-02</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#side-by-side">1. Side-by-side</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#request-response-packet-comparison">2. Request/response packet comparison</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#what-breaks-must-change-for-a-sip-1-0-era-client">3. What breaks / must change for a SIP-1.0-era client</a></li>
@@ -127,6 +128,29 @@ and an encrypted key blob in the 200 OK. Everything below is static-analysis
 output; the definitive new-side report is
 <code class="docutils literal notranslate"><span class="pre">VDM10_2.0/analysis/registration.md</span></code> and this doc condenses it against the
 old tree (<code class="docutils literal notranslate"><span class="pre">docs/firmware/intercom-registration.md</span></code>).</p>
+<section id="live-comparison-update-2026-12-02">
+<h2>Live comparison update — 2026-12-02<a class="headerlink" href="#live-comparison-update-2026-12-02" title="Link to this heading"></a></h2>
+<p>The test indoor at <code class="docutils literal notranslate"><span class="pre">192.168.178.35</span></code> reports model <code class="docutils literal notranslate"><span class="pre">VDM10-IS-B-POE</span></code>,
+firmware <code class="docutils literal notranslate"><span class="pre">V2.1.54</span></code>, release <code class="docutils literal notranslate"><span class="pre">build</span> <span class="pre">230310</span></code> via SDK GET. This is outside the
+two comparison endpoints (V2.0.24-era v1 and V2.2.x v2), so generation remains
+<strong>unknown</strong>; its SIP registration behavior below is described as v2-style
+wire behavior, not proof it is V2.2.x. The reusable probe was run against a
+temporary extension row created and deleted by the orchestrator. The initial
+REGISTER omitted <code class="docutils literal notranslate"><span class="pre">&lt;version&gt;</span></code> and received
+<code class="docutils literal notranslate"><span class="pre">401</span> <span class="pre">Unauthorized</span></code>; the challenge was Digest, realm <code class="docutils literal notranslate"><span class="pre">Hikvision</span></code>, algorithm
+MD5, with no <code class="docutils literal notranslate"><span class="pre">qop</span></code> parameter. Retrying with no-qop MD5 returned 200. This is
+live evidence for this V2.1.54 unit only; it does not prove all V2.2.x builds
+omit <code class="docutils literal notranslate"><span class="pre">qop</span></code> or establish that V2.1.54 belongs to the V2.2.x generation.</p>
+<p>The initial request originated at an ephemeral UDP port. The challenge and
+200 arrived at that same port (UDP/49667), confirming the v2-style rport
+behavior on this unit. The 200 body contained <code class="docutils literal notranslate"><span class="pre">version=V2.0.0</span></code>, a redacted
+<code class="docutils literal notranslate"><span class="pre">random</span></code> blob and <code class="docutils literal notranslate"><span class="pre">isSummerTime=0</span></code>; headers included <code class="docutils literal notranslate"><span class="pre">Date</span></code> and
+<code class="docutils literal notranslate"><span class="pre">User-Agent:</span> <span class="pre">sipServer</span></code>, but not <code class="docutils literal notranslate"><span class="pre">Expires</span></code> or <code class="docutils literal notranslate"><span class="pre">Server</span></code>. A bodyful
+<code class="docutils literal notranslate"><span class="pre">Expires:</span> <span class="pre">0</span></code> unregister returned 200. The probe did not retain the raw packet
+or random blob. Full sanitized evidence is in
+<code class="docutils literal notranslate"><span class="pre">research/extension-pairing/2026-11-30-192.168.178.35.md</span></code> and
+<code class="docutils literal notranslate"><span class="pre">research/extension-pairing/results.md</span></code>.</p>
+</section>
 <section id="side-by-side">
 <h2>1. Side-by-side<a class="headerlink" href="#side-by-side" title="Link to this heading"></a></h2>
 <table class="docutils align-default">

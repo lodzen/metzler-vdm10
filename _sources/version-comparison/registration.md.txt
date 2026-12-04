@@ -8,6 +8,30 @@ output; the definitive new-side report is
 `VDM10_2.0/analysis/registration.md` and this doc condenses it against the
 old tree (`docs/firmware/intercom-registration.md`).
 
+### Live comparison update — 2026-12-02
+
+The test indoor at `192.168.178.35` reports model `VDM10-IS-B-POE`,
+firmware `V2.1.54`, release `build 230310` via SDK GET. This is outside the
+two comparison endpoints (V2.0.24-era v1 and V2.2.x v2), so generation remains
+**unknown**; its SIP registration behavior below is described as v2-style
+wire behavior, not proof it is V2.2.x. The reusable probe was run against a
+temporary extension row created and deleted by the orchestrator. The initial
+REGISTER omitted `<version>` and received
+`401 Unauthorized`; the challenge was Digest, realm `Hikvision`, algorithm
+MD5, with no `qop` parameter. Retrying with no-qop MD5 returned 200. This is
+live evidence for this V2.1.54 unit only; it does not prove all V2.2.x builds
+omit `qop` or establish that V2.1.54 belongs to the V2.2.x generation.
+
+The initial request originated at an ephemeral UDP port. The challenge and
+200 arrived at that same port (UDP/49667), confirming the v2-style rport
+behavior on this unit. The 200 body contained `version=V2.0.0`, a redacted
+`random` blob and `isSummerTime=0`; headers included `Date` and
+`User-Agent: sipServer`, but not `Expires` or `Server`. A bodyful
+`Expires: 0` unregister returned 200. The probe did not retain the raw packet
+or random blob. Full sanitized evidence is in
+`research/extension-pairing/2026-11-30-192.168.178.35.md` and
+`research/extension-pairing/results.md`.
+
 ## 1. Side-by-side
 
 | Aspect | V2.0.24 (old) | V2.2.100 (new) |
