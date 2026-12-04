@@ -208,9 +208,8 @@ class ProviderBridgeMixin:
         call.prov_established = True
         call.state = "established"
         self._fire_event("answered", call)
-        if not call.provider_media:
-            self._bind_srtp(call, resp_sdp)
-            self._connect_media(call, prov_a, media_addr(resp_sdp, "video"))
+        self._bind_srtp(call, resp_sdp, final=True)
+        self._connect_media(call, prov_a, media_addr(resp_sdp, "video"))
 
     def early_media(self, call, resp):
         """a 18x response carrying SDP (183 Session Progress or 180+SDP):
@@ -225,7 +224,7 @@ class ProviderBridgeMixin:
         self._bind_srtp(call, resp_sdp)
         self._connect_media(call, prov_a, prov_v)
 
-    def _bind_srtp(self, call, resp_sdp):
+    def _bind_srtp(self, call, resp_sdp, final=False):
         if call.kind == "intercom":
             streams = [("audio", call.media)]
             if call.media.video:
@@ -240,6 +239,8 @@ class ProviderBridgeMixin:
         }
         log.info("provider media protection: %s", ", ".join(f"{k}={v}" for k, v in modes.items()))
         if call.kind == "intercom":
+            if final:
+                call.media.srtp_strict = True
             pt = telephone_event_pt(resp_sdp)
             call.media.dtmf_pt = pt
             log.info("provider telephone-event: %s", f"PT {pt}" if pt is not None else "not negotiated")
@@ -253,15 +254,22 @@ class ProviderBridgeMixin:
 
     def _connect_media(self, call, prov_a, prov_v):
         """latch the provider media peers and start the media threads"""
+        first = not call.provider_media
         call.provider_media = True
         if call.kind == "intercom":
-            # SipIntercomMedia feeds provider audio to rtsp.mic; the caller
-            # pulls :554 and hears the SIP peer
-            if prov_a:
-                call.media.set_provider(prov_a)
-            if call.media.video:
-                call.media.video.peer = prov_v  # None kills the leg (fritz win)
-            call.media.start()
+            self._connect_intercom_media(call, prov_a, prov_v, first)
+        else:
+            self._connect_door_media(call, prov_a, prov_v, first)
+
+    def _connect_intercom_media(self, call, prov_a, prov_v, first):
+        # SipIntercomMedia feeds provider audio to rtsp.mic; the caller
+        # pulls :554 and hears the SIP peer
+        if prov_a:
+            call.media.set_provider(prov_a)
+        if call.media.video:
+            call.media.video.peer = prov_v  # None kills the leg (fritz win)
+        call.media.start()
+        if first:
             log.info(
                 "%s media streaming (rtsp :%d, peer audio %s video %s)",
                 "door" if call.door else "intercom",
@@ -269,11 +277,13 @@ class ProviderBridgeMixin:
                 prov_a,
                 prov_v,
             )
-        else:
-            if prov_a:
-                call.audio.set_peer(b=prov_a)
-            if prov_v:
-                call.video.set_peer(b=prov_v)
+
+    def _connect_door_media(self, call, prov_a, prov_v, first):
+        if prov_a:
+            call.audio.set_peer(b=prov_a)
+        if prov_v:
+            call.video.set_peer(b=prov_v)
+        if first:
             log.info(
                 "call established: door <-> SIP %s (audio %d<->%s, video %d<->%s)",
                 self.o.sip_domain,

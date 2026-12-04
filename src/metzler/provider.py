@@ -359,7 +359,7 @@ class SipProvider:
         p.set("Contact", self.st.contact())
         p.set("To", to)
         p.set("Call-ID", call.prov_call_id)
-        p.set("CSeq", "1 ACK")
+        p.set("CSeq", f"{call.prov_cseq} ACK")
         self.st.send(p, self.proxy)
 
     # -- leg teardown ---------------------------------------------------------
