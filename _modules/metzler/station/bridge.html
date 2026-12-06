@@ -5,14 +5,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>metzler.station.bridge &mdash; vdm10-python 0.1.7 documentation</title>
+  <title>metzler.station.bridge &mdash; vdm10-python 0.1.8 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=ca7ad2ea"></script>
+      <script src="../../../_static/documentation_options.js?v=22607128"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs";
@@ -473,6 +473,7 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">threading</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">metzler.media.intercom</span><span class="w"> </span><span class="kn">import</span> <span class="n">SipIntercomMedia</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">metzler.media.rtp</span><span class="w"> </span><span class="kn">import</span> <span class="n">RtpRelay</span>
@@ -586,16 +587,22 @@ window.runMermaid = runMermaid;</script>
         <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">provider</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">fritz</span><span class="p">):</span>
             <span class="k">return</span> <span class="kc">False</span>
         <span class="c1"># our own provider call forked back at us (the proxy rings every contact</span>
-        <span class="c1"># on the account, including ours). Silently ignore it: a non-responding</span>
-        <span class="c1"># branch keeps the call in "trying" state, giving pushed mobile devices</span>
-        <span class="c1"># time to wake and register (a 486 would end the call as busy instantly)</span>
+        <span class="c1"># on the account, including ours). Never a final response here: when</span>
+        <span class="c1"># ours is the only branch up, a 486/603 ends the call before a pushed</span>
+        <span class="c1"># mobile even wakes. But pure silence is worse - the proxy retransmits</span>
+        <span class="c1"># the INVITE on a doubling timer for minutes and (per RFC 3261 9.1)</span>
+        <span class="c1"># cannot CANCEL a branch that never sent a provisional response, so the</span>
+        <span class="c1"># noise even outlives the call. A stateless 100 Trying stops the</span>
+        <span class="c1"># retransmits and makes the branch cancellable while keeping it</span>
+        <span class="c1"># "proceeding"; the transaction is ended with a 487 when the proxy's</span>
+        <span class="c1"># CANCEL arrives (on_cancel)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">provider</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">provider</span><span class="o">.</span><span class="n">owns</span><span class="p">(</span><span class="n">pkt</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Call-ID"</span><span class="p">)):</span>
-            <span class="n">log</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"ignoring our own provider fork (Call-ID </span><span class="si">%s</span><span class="s2">)"</span><span class="p">,</span> <span class="n">pkt</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Call-ID"</span><span class="p">))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_answer_fork</span><span class="p">(</span><span class="n">pkt</span><span class="p">,</span> <span class="n">addr</span><span class="p">,</span> <span class="s2">"provider"</span><span class="p">)</span>
             <span class="k">return</span> <span class="kc">True</span>
         <span class="c1"># same for a racing leg to the fritzfon: we registered as its SIP</span>
         <span class="c1"># account, so the box forks our own INVITE right back at us</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">fritz</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">fritz</span><span class="o">.</span><span class="n">owns</span><span class="p">(</span><span class="n">pkt</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Call-ID"</span><span class="p">)):</span>
-            <span class="n">log</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"ignoring our own fritz fork (Call-ID </span><span class="si">%s</span><span class="s2">)"</span><span class="p">,</span> <span class="n">pkt</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Call-ID"</span><span class="p">))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_answer_fork</span><span class="p">(</span><span class="n">pkt</span><span class="p">,</span> <span class="n">addr</span><span class="p">,</span> <span class="s2">"fritz"</span><span class="p">)</span>
             <span class="k">return</span> <span class="kc">True</span>
         <span class="c1"># an inbound call from either SIP side (someone dialing the provider</span>
         <span class="c1"># account, or a fritz phone calling our extension) is bridged to</span>
@@ -606,6 +613,18 @@ window.runMermaid = runMermaid;</script>
                 <span class="bp">self</span><span class="o">.</span><span class="n">inbound_provider_call</span><span class="p">(</span><span class="n">pkt</span><span class="p">,</span> <span class="n">addr</span><span class="p">,</span> <span class="n">trunk</span><span class="p">)</span>
                 <span class="k">return</span> <span class="kc">True</span>
         <span class="k">return</span> <span class="kc">False</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_answer_fork</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pkt</span><span class="p">,</span> <span class="n">addr</span><span class="p">,</span> <span class="n">kind</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""100 Trying to our own forked-back INVITE (idempotent - every</span>
+<span class="sd">        retransmit is answered anew); the INVITE is remembered so a later</span>
+<span class="sd">        CANCEL can terminate the transaction with a 487. Entries expire with</span>
+<span class="sd">        the INVITE client-transaction lifetime, like ended_invites"""</span>
+        <span class="n">log</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"our own </span><span class="si">%s</span><span class="s2"> fork (Call-ID </span><span class="si">%s</span><span class="s2">) - answering 100 Trying only"</span><span class="p">,</span> <span class="n">kind</span><span class="p">,</span> <span class="n">pkt</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Call-ID"</span><span class="p">))</span>
+        <span class="n">now</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">old</span> <span class="ow">in</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="p">(</span><span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">ts</span><span class="p">)</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">fork_invites</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">now</span> <span class="o">-</span> <span class="n">ts</span> <span class="o">&gt;</span> <span class="mi">64</span><span class="p">]:</span>
+            <span class="k">del</span> <span class="bp">self</span><span class="o">.</span><span class="n">fork_invites</span><span class="p">[</span><span class="n">old</span><span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fork_invites</span><span class="p">[</span><span class="n">pkt</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Call-ID"</span><span class="p">)]</span> <span class="o">=</span> <span class="p">(</span><span class="n">pkt</span><span class="p">,</span> <span class="n">addr</span><span class="p">,</span> <span class="n">now</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">in_dialog_response</span><span class="p">(</span><span class="n">pkt</span><span class="p">,</span> <span class="s2">"100 Trying"</span><span class="p">),</span> <span class="n">addr</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_retransmitted_invite</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pkt</span><span class="p">,</span> <span class="n">addr</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""True if this INVITE is a UDP retransmit of a transaction we already</span>

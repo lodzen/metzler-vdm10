@@ -5,14 +5,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>metzler.station.teardown &mdash; vdm10-python 0.1.7 documentation</title>
+  <title>metzler.station.teardown &mdash; vdm10-python 0.1.8 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=ca7ad2ea"></script>
+      <script src="../../../_static/documentation_options.js?v=22607128"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs";
@@ -509,7 +509,16 @@ window.runMermaid = runMermaid;</script>
             <span class="bp">self</span><span class="o">.</span><span class="n">reply</span><span class="p">(</span><span class="n">call</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">in_dialog_response</span><span class="p">(</span><span class="n">call</span><span class="o">.</span><span class="n">invite</span><span class="p">,</span> <span class="s2">"487 Request Terminated"</span><span class="p">,</span> <span class="n">extra_to_tag</span><span class="o">=</span><span class="n">call</span><span class="o">.</span><span class="n">to_tag</span><span class="p">))</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_end_provider_leg</span><span class="p">(</span><span class="n">call</span><span class="p">)</span>
             <span class="n">call</span><span class="o">.</span><span class="n">end_reason</span> <span class="o">=</span> <span class="s2">"cancel"</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_close_call</span><span class="p">(</span><span class="n">call</span><span class="p">,</span> <span class="n">cid</span><span class="p">)</span></div>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_close_call</span><span class="p">(</span><span class="n">call</span><span class="p">,</span> <span class="n">cid</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="c1"># a race winner was decided elsewhere -&gt; the proxy CANCELs the branch</span>
+        <span class="c1"># it forked back to our own contact: end the transaction we kept</span>
+        <span class="c1"># proceeding with a 100 Trying (see _answer_fork). The entry is kept</span>
+        <span class="c1"># so a retransmitted CANCEL re-sends the 487; it expires lazily</span>
+        <span class="n">fork</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fork_invites</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">cid</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">fork</span><span class="p">:</span>
+            <span class="n">inv</span><span class="p">,</span> <span class="n">fork_addr</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">fork</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">in_dialog_response</span><span class="p">(</span><span class="n">inv</span><span class="p">,</span> <span class="s2">"487 Request Terminated"</span><span class="p">),</span> <span class="n">fork_addr</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="TeardownMixin.on_bye">
