@@ -370,9 +370,11 @@ def test_provider_bye_ends_the_intercom_leg(linphone_station):
 # ---------------------------------------------------------------- loop guards
 
 
-def test_own_fork_is_ignored_silently_even_after_the_call(linphone_station):
+def test_own_fork_gets_only_a_100_trying_even_after_the_call(linphone_station):
     """the proxy forks our INVITE back to our own contact: answering 486 ended
-    the call before the pushed phone woke; late retransmits created a loop"""
+    the call before the pushed phone woke, and pure silence made the proxy
+    retransmit for minutes (the branch cannot be CANCELled without a 1xx).
+    100 Trying stops the retransmits while the branch stays 'proceeding'"""
     st = linphone_station
     st.on_invite(intercom_invite(), CALLER)
     pcid = provider_invites(st)[0].get("Call-ID")
@@ -380,7 +382,46 @@ def test_own_fork_is_ignored_silently_even_after_the_call(linphone_station):
     n = len(st.sent)
     fork = intercom_invite(call_id=pcid)
     st.on_invite(fork, PROXY)
-    assert len(st.sent) == n  # no reply at all
+    assert [p.status_line for p, a in st.sent[n:] if a == PROXY] == ["SIP/2.0 100 Trying"]
+    assert not provider_invites(st)[1:]  # the fork must not be bridged anywhere
+
+
+def test_own_fork_retransmit_gets_the_100_trying_again(linphone_station):
+    """the answer is stateless/idempotent: every retransmitted fork INVITE is
+    answered anew, so a lost 100 Trying does not restart the proxy's timer"""
+    st = linphone_station
+    st.on_invite(intercom_invite(), CALLER)
+    pcid = provider_invites(st)[0].get("Call-ID")
+    fork = intercom_invite(call_id=pcid)
+    st.on_invite(fork, PROXY)
+    n = len(st.sent)
+    st.on_invite(fork, PROXY)
+    assert [p.status_line for p, a in st.sent[n:] if a == PROXY] == ["SIP/2.0 100 Trying"]
+
+
+def test_cancelled_own_fork_is_terminated_with_487(linphone_station):
+    """the race winner answered elsewhere -> the proxy CANCELs the forked-back
+    branch (possible only thanks to the 100 Trying): the transaction must end
+    with a 487 to the INVITE, or the proxy's branch state lingers"""
+    st = linphone_station
+    st.on_invite(intercom_invite(), CALLER)
+    pcid = provider_invites(st)[0].get("Call-ID")
+    fork = intercom_invite(call_id=pcid)
+    st.on_invite(fork, PROXY)
+    n = len(st.sent)
+    cancel = sip(
+        f"CANCEL sip:10000000003@127.0.0.1 SIP/2.0\nVia: {fork.get('Via')}\n"
+        f"From: {fork.get('From')}\nTo: {fork.get('To')}\nCall-ID: {pcid}\n"
+        "CSeq: 20 CANCEL\n\n"
+    )
+    st.on_cancel(cancel, PROXY)
+    responses = [p.status_line for p, a in st.sent[n:] if a == PROXY]
+    assert responses == ["SIP/2.0 200 OK", "SIP/2.0 487 Request Terminated"]
+    # a retransmitted CANCEL re-sends the 487 (the entry expires lazily)
+    n = len(st.sent)
+    st.on_cancel(cancel, PROXY)
+    responses = [p.status_line for p, a in st.sent[n:] if a == PROXY]
+    assert responses == ["SIP/2.0 200 OK", "SIP/2.0 487 Request Terminated"]
 
 
 def test_inbound_provider_call_is_declined_not_bridged_back(linphone_station):
@@ -765,7 +806,8 @@ def test_door_call_rings_the_fritzfon_in_parallel(station_factory):
 
 def test_fritz_own_door_fork_is_ignored(station_factory):
     """we registered as the fritzfon's account - the box forks our own
-    INVITE right back at us; that copy must not reach the inbound bridge"""
+    INVITE right back at us; that copy must not reach the inbound bridge -
+    it only gets the stateless 100 Trying, nothing else"""
     from test_door_video import door_invite
 
     st = fritz_door_station(station_factory)
@@ -778,7 +820,8 @@ def test_fritz_own_door_fork_is_ignored(station_factory):
         f"To: <sip:x@y>\nCall-ID: {cid}\nCSeq: 1 INVITE\n\n"
     )
     st.on_invite(fork, FRITZ)
-    assert len(st.sent) == n and "doorcall1" in st.calls
+    sent = [p.status_line for p, a in st.sent[n:] if a == FRITZ]
+    assert sent == ["SIP/2.0 100 Trying"] and "doorcall1" in st.calls
 
 
 def test_fritz_wins_the_door_race(station_factory):

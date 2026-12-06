@@ -3,6 +3,7 @@
 import logging
 import re
 import threading
+import time
 
 from metzler.media.intercom import SipIntercomMedia
 from metzler.media.rtp import RtpRelay
@@ -111,16 +112,22 @@ class ProviderBridgeMixin:
         if not (self.provider or self.fritz):
             return False
         # our own provider call forked back at us (the proxy rings every contact
-        # on the account, including ours). Silently ignore it: a non-responding
-        # branch keeps the call in "trying" state, giving pushed mobile devices
-        # time to wake and register (a 486 would end the call as busy instantly)
+        # on the account, including ours). Never a final response here: when
+        # ours is the only branch up, a 486/603 ends the call before a pushed
+        # mobile even wakes. But pure silence is worse - the proxy retransmits
+        # the INVITE on a doubling timer for minutes and (per RFC 3261 9.1)
+        # cannot CANCEL a branch that never sent a provisional response, so the
+        # noise even outlives the call. A stateless 100 Trying stops the
+        # retransmits and makes the branch cancellable while keeping it
+        # "proceeding"; the transaction is ended with a 487 when the proxy's
+        # CANCEL arrives (on_cancel)
         if self.provider and self.provider.owns(pkt.get("Call-ID")):
-            log.debug("ignoring our own provider fork (Call-ID %s)", pkt.get("Call-ID"))
+            self._answer_fork(pkt, addr, "provider")
             return True
         # same for a racing leg to the fritzfon: we registered as its SIP
         # account, so the box forks our own INVITE right back at us
         if self.fritz and self.fritz.owns(pkt.get("Call-ID")):
-            log.debug("ignoring our own fritz fork (Call-ID %s)", pkt.get("Call-ID"))
+            self._answer_fork(pkt, addr, "fritz")
             return True
         # an inbound call from either SIP side (someone dialing the provider
         # account, or a fritz phone calling our extension) is bridged to
@@ -131,6 +138,18 @@ class ProviderBridgeMixin:
                 self.inbound_provider_call(pkt, addr, trunk)
                 return True
         return False
+
+    def _answer_fork(self, pkt, addr, kind):
+        """100 Trying to our own forked-back INVITE (idempotent - every
+        retransmit is answered anew); the INVITE is remembered so a later
+        CANCEL can terminate the transaction with a 487. Entries expire with
+        the INVITE client-transaction lifetime, like ended_invites"""
+        log.debug("our own %s fork (Call-ID %s) - answering 100 Trying only", kind, pkt.get("Call-ID"))
+        now = time.time()
+        for old in [c for c, (_, _, ts) in self.fork_invites.items() if now - ts > 64]:
+            del self.fork_invites[old]
+        self.fork_invites[pkt.get("Call-ID")] = (pkt, addr, now)
+        self.send(self.in_dialog_response(pkt, "100 Trying"), addr)
 
     def _retransmitted_invite(self, pkt, addr):
         """True if this INVITE is a UDP retransmit of a transaction we already

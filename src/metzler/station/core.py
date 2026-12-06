@@ -33,6 +33,9 @@ class StationCore:
         self.init_registrations()  # self.regs + self.registered (primary ext)
         self.calls = {}  # intercom/door-side Call-ID -> Call
         self.ended_invites = {}  # ended Call-ID -> (final resp, ts); retransmit answers
+        # forked-back own trunk Call-ID -> (INVITE, addr, ts); answered 100 Trying
+        # so the proxy stops retransmitting, 487ed when its CANCEL arrives
+        self.fork_invites = {}
         self.out_calls = {}  # our outbound Call-ID -> dict
         # vdm10-ha hook: callable(str, Call) | None - ring/answered/ended events
         self.call_events = getattr(o, "call_events", None)

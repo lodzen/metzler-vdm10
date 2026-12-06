@@ -36,6 +36,15 @@ class TeardownMixin:
             self._end_provider_leg(call)
             call.end_reason = "cancel"
             self._close_call(call, cid)
+            return
+        # a race winner was decided elsewhere -> the proxy CANCELs the branch
+        # it forked back to our own contact: end the transaction we kept
+        # proceeding with a 100 Trying (see _answer_fork). The entry is kept
+        # so a retransmitted CANCEL re-sends the 487; it expires lazily
+        fork = self.fork_invites.get(cid)
+        if fork:
+            inv, fork_addr, _ = fork
+            self.send(self.in_dialog_response(inv, "487 Request Terminated"), fork_addr)
 
     def on_bye(self, pkt, addr):
         self.send(self.in_dialog_response(pkt, "200 OK"), addr)
