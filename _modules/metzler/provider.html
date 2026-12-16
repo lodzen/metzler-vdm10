@@ -5,14 +5,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>metzler.provider &mdash; vdm10-python 0.1.8 documentation</title>
+  <title>metzler.provider &mdash; vdm10-python 0.1.9 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=22607128"></script>
+      <script src="../../_static/documentation_options.js?v=8618f531"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs";
@@ -719,17 +719,19 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="SipProvider.answer_sdp">
 <a class="viewcode-back" href="../../api/metzler.provider.html#metzler.SipProvider.answer_sdp">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">answer_sdp</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">offer</span><span class="p">,</span> <span class="n">media</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""200 OK body for an inbound provider call: accept the first audio</span>
-<span class="sd">        m= line (SRTP when the offer was SAVP and we bound a session),</span>
-<span class="sd">        reject every other stream (port 0, offered proto kept)"""</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">answer_sdp</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">offer</span><span class="p">,</span> <span class="n">media</span><span class="p">,</span> <span class="n">video</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""200 OK body for an inbound provider call or a re-INVITE answer:</span>
+<span class="sd">        accept the first enabled audio m= line (and the first video line when</span>
+<span class="sd">        `video` media is given — door-call re-INVITEs), reject every other</span>
+<span class="sd">        stream (port 0, offered proto kept)"""</span>
         <span class="n">ip</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sdp_ip</span><span class="p">()</span>
         <span class="n">body</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"v=0</span><span class="se">\r\n</span><span class="s2">o=- 0 0 IN IP4 </span><span class="si">{</span><span class="n">ip</span><span class="si">}</span><span class="se">\r\n</span><span class="s2">s=Talk session</span><span class="se">\r\n</span><span class="s2">c=IN IP4 </span><span class="si">{</span><span class="n">ip</span><span class="si">}</span><span class="se">\r\n</span><span class="s2">t=0 0</span><span class="se">\r\n</span><span class="s2">"</span>
-        <span class="n">answered</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="n">answered</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
         <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">offer</span><span class="p">[</span><span class="s2">"media"</span><span class="p">]:</span>
-            <span class="k">if</span> <span class="n">m</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"audio"</span> <span class="ow">and</span> <span class="n">m</span><span class="p">[</span><span class="s2">"port"</span><span class="p">]</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">answered</span><span class="p">:</span>
-                <span class="n">body</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_media_block</span><span class="p">(</span><span class="s2">"audio"</span><span class="p">,</span> <span class="n">media</span><span class="p">)</span>
-                <span class="n">answered</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="n">stream</span> <span class="o">=</span> <span class="n">media</span> <span class="k">if</span> <span class="n">m</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"audio"</span> <span class="k">else</span> <span class="n">video</span>
+            <span class="k">if</span> <span class="n">m</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"audio"</span><span class="p">,</span> <span class="s2">"video"</span><span class="p">)</span> <span class="ow">and</span> <span class="n">m</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">answered</span> <span class="ow">and</span> <span class="n">m</span><span class="p">[</span><span class="s2">"port"</span><span class="p">]</span> <span class="ow">and</span> <span class="n">stream</span><span class="p">:</span>
+                <span class="n">body</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_media_block</span><span class="p">(</span><span class="n">m</span><span class="p">[</span><span class="s2">"type"</span><span class="p">],</span> <span class="n">stream</span><span class="p">)</span>
+                <span class="n">answered</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">m</span><span class="p">[</span><span class="s2">"type"</span><span class="p">])</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">body</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">"m=</span><span class="si">{</span><span class="n">m</span><span class="p">[</span><span class="s1">'type'</span><span class="p">]</span><span class="si">}</span><span class="s2"> 0 </span><span class="si">{</span><span class="n">m</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'proto'</span><span class="p">)</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'RTP/AVP'</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">' '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">m</span><span class="p">[</span><span class="s1">'formats'</span><span class="p">])</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'0'</span><span class="si">}</span><span class="se">\r\n</span><span class="s2">"</span>
         <span class="k">return</span> <span class="n">body</span></div>

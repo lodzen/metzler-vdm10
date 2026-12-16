@@ -6,14 +6,14 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>metzler package &mdash; vdm10-python 0.1.8 documentation</title>
+  <title>metzler package &mdash; vdm10-python 0.1.9 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=22607128"></script>
+      <script src="../_static/documentation_options.js?v=8618f531"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/js/theme.js"></script>
@@ -570,10 +570,11 @@ via the <cite>st</cite> back-reference; it owns no sockets of its own.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="metzler.SipProvider.answer_sdp">
-<span class="sig-name descname"><span class="pre">answer_sdp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">offer</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">media</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/metzler/provider.html#SipProvider.answer_sdp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#metzler.SipProvider.answer_sdp" title="Link to this definition"></a></dt>
-<dd><p>200 OK body for an inbound provider call: accept the first audio
-m= line (SRTP when the offer was SAVP and we bound a session),
-reject every other stream (port 0, offered proto kept)</p>
+<span class="sig-name descname"><span class="pre">answer_sdp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">offer</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">media</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">video</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/metzler/provider.html#SipProvider.answer_sdp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#metzler.SipProvider.answer_sdp" title="Link to this definition"></a></dt>
+<dd><p>200 OK body for an inbound provider call or a re-INVITE answer:
+accept the first enabled audio m= line (and the first video line when
+<cite>video</cite> media is given — door-call re-INVITEs), reject every other
+stream (port 0, offered proto kept)</p>
 </dd></dl>
 
 <dl class="py method">

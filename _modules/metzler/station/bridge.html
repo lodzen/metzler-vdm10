@@ -5,14 +5,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>metzler.station.bridge &mdash; vdm10-python 0.1.8 documentation</title>
+  <title>metzler.station.bridge &mdash; vdm10-python 0.1.9 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=22607128"></script>
+      <script src="../../../_static/documentation_options.js?v=8618f531"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs";
@@ -508,6 +508,11 @@ window.runMermaid = runMermaid;</script>
             <span class="n">sdp</span><span class="p">[</span><span class="s2">"ip"</span><span class="p">],</span>
             <span class="nb">len</span><span class="p">(</span><span class="n">sdp</span><span class="p">[</span><span class="s2">"media"</span><span class="p">]),</span>
         <span class="p">)</span>
+        <span class="k">if</span> <span class="s2">"tag="</span> <span class="ow">in</span> <span class="p">(</span><span class="n">pkt</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"To"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">):</span>
+            <span class="c1"># a To tag means the dialog already exists - this is an in-dialog</span>
+            <span class="c1"># re-INVITE, never a new call (and in particular never the looped-</span>
+            <span class="c1"># back fork: that one is a copy of our original tagless INVITE)</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_reinvite</span><span class="p">(</span><span class="n">pkt</span><span class="p">,</span> <span class="n">addr</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_retransmitted_invite</span><span class="p">(</span><span class="n">pkt</span><span class="p">,</span> <span class="n">addr</span><span class="p">):</span>
             <span class="k">return</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_provider_loop_guard</span><span class="p">(</span><span class="n">pkt</span><span class="p">,</span> <span class="n">addr</span><span class="p">):</span>
@@ -625,6 +630,101 @@ window.runMermaid = runMermaid;</script>
             <span class="k">del</span> <span class="bp">self</span><span class="o">.</span><span class="n">fork_invites</span><span class="p">[</span><span class="n">old</span><span class="p">]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">fork_invites</span><span class="p">[</span><span class="n">pkt</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Call-ID"</span><span class="p">)]</span> <span class="o">=</span> <span class="p">(</span><span class="n">pkt</span><span class="p">,</span> <span class="n">addr</span><span class="p">,</span> <span class="n">now</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">in_dialog_response</span><span class="p">(</span><span class="n">pkt</span><span class="p">,</span> <span class="s2">"100 Trying"</span><span class="p">),</span> <span class="n">addr</span><span class="p">)</span>
+
+    <span class="c1"># -- in-dialog re-INVITE ---------------------------------------------------</span>
+    <span class="c1"># The mobile re-negotiates media this way: after a network switch (wifi</span>
+    <span class="c1"># &lt;-&gt; LTE) linphone re-offers its new addresses/ports and fresh SRTP keys</span>
+    <span class="c1"># on the SAME Call-ID it answered. Answering only 100 Trying (or nothing)</span>
+    <span class="c1"># leaves the peer's transaction open - after a few seconds it must BYE.</span>
+    <span class="c1"># That is exactly how the production call died ~40s in. The fork guard is</span>
+    <span class="c1"># not fooled into this path: the fork copy carries no To tag.</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_reinvite</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pkt</span><span class="p">,</span> <span class="n">addr</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""in-dialog re-INVITE: update the leg's media from the new offer and</span>
+<span class="sd">        answer 200 OK with our (unchanged) SDP. Idempotent - every retransmit</span>
+<span class="sd">        re-applies the same update and re-sends the 200."""</span>
+        <span class="n">cid</span> <span class="o">=</span> <span class="n">pkt</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Call-ID"</span><span class="p">)</span>
+        <span class="n">trunk</span> <span class="o">=</span> <span class="nb">next</span><span class="p">((</span><span class="n">t</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">provider</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">fritz</span><span class="p">)</span> <span class="k">if</span> <span class="n">t</span> <span class="ow">and</span> <span class="n">cid</span> <span class="ow">in</span> <span class="n">t</span><span class="o">.</span><span class="n">calls</span><span class="p">),</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">trunk</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># a leg we originated; the peer re-INVITEs back</span>
+            <span class="n">call</span> <span class="o">=</span> <span class="n">trunk</span><span class="o">.</span><span class="n">calls</span><span class="p">[</span><span class="n">cid</span><span class="p">]</span>
+            <span class="n">established</span> <span class="o">=</span> <span class="n">call</span><span class="o">.</span><span class="n">prov_established</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">call</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">calls</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">cid</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">call</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">call</span><span class="o">.</span><span class="n">inbound</span><span class="p">:</span>
+                <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_reinvite_door_side</span><span class="p">(</span><span class="n">pkt</span><span class="p">,</span> <span class="n">addr</span><span class="p">,</span> <span class="n">call</span><span class="p">)</span>
+            <span class="n">trunk</span> <span class="o">=</span> <span class="n">call</span><span class="o">.</span><span class="n">trunk</span> <span class="k">if</span> <span class="n">call</span> <span class="k">else</span> <span class="kc">None</span>
+            <span class="n">established</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">call</span> <span class="ow">and</span> <span class="n">call</span><span class="o">.</span><span class="n">media</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">call</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">trunk</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">established</span><span class="p">:</span>
+            <span class="c1"># re-INVITEs need a confirmed dialog - before the 200/ACK (or after</span>
+            <span class="c1"># teardown) the correct answer is 481</span>
+            <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"re-INVITE on unconfirmed/unknown dialog </span><span class="si">%s</span><span class="s2"> - 481"</span><span class="p">,</span> <span class="n">cid</span><span class="p">)</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">in_dialog_response</span><span class="p">(</span><span class="n">pkt</span><span class="p">,</span> <span class="s2">"481 Call/Transaction Does Not Exist"</span><span class="p">),</span> <span class="n">addr</span><span class="p">)</span>
+        <span class="n">offer</span> <span class="o">=</span> <span class="n">parse_sdp</span><span class="p">(</span><span class="n">pkt</span><span class="o">.</span><span class="n">body</span><span class="p">)</span>
+        <span class="n">prov_a</span><span class="p">,</span> <span class="n">prov_v</span><span class="p">,</span> <span class="n">rekeys</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_reinvite_media</span><span class="p">(</span><span class="n">call</span><span class="p">,</span> <span class="n">offer</span><span class="p">)</span>
+        <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+            <span class="s2">"re-INVITE on </span><span class="si">%s</span><span class="s2"> leg of call </span><span class="si">%s</span><span class="s2">: audio </span><span class="si">%s</span><span class="s2"> video </span><span class="si">%s%s</span><span class="s2"> - 200 OK"</span><span class="p">,</span>
+            <span class="n">trunk</span><span class="o">.</span><span class="n">label</span><span class="p">,</span>
+            <span class="n">cid</span><span class="p">,</span>
+            <span class="n">prov_a</span><span class="p">,</span>
+            <span class="n">prov_v</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">", rekeyed </span><span class="si">{</span><span class="s1">'+'</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">rekeys</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">rekeys</span> <span class="k">else</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">audio</span><span class="p">,</span> <span class="n">video</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_leg_media</span><span class="p">(</span><span class="n">call</span><span class="p">)</span>
+        <span class="n">ok</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">in_dialog_response</span><span class="p">(</span><span class="n">pkt</span><span class="p">,</span> <span class="s2">"200 OK"</span><span class="p">,</span> <span class="n">ctype</span><span class="o">=</span><span class="s2">"application/sdp"</span><span class="p">)</span>
+        <span class="n">ok</span><span class="o">.</span><span class="n">body</span> <span class="o">=</span> <span class="n">trunk</span><span class="o">.</span><span class="n">answer_sdp</span><span class="p">(</span><span class="n">offer</span><span class="p">,</span> <span class="n">audio</span><span class="p">,</span> <span class="n">video</span><span class="o">=</span><span class="n">video</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">ok</span><span class="p">,</span> <span class="n">addr</span><span class="p">)</span>
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_leg_media</span><span class="p">(</span><span class="n">call</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""(audio, video) media objects of the call's SIP-facing leg"""</span>
+        <span class="k">if</span> <span class="n">call</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"intercom"</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">call</span><span class="o">.</span><span class="n">media</span><span class="p">,</span> <span class="n">call</span><span class="o">.</span><span class="n">media</span><span class="o">.</span><span class="n">video</span>
+        <span class="k">return</span> <span class="n">call</span><span class="o">.</span><span class="n">audio</span><span class="p">,</span> <span class="n">call</span><span class="o">.</span><span class="n">video</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_reinvite_media</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">call</span><span class="p">,</span> <span class="n">offer</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""rebind the SIP-facing media peers + SRTP rx keys from the re-INVITE</span>
+<span class="sd">        offer: network-switched RTP must flow to the new address, and the</span>
+<span class="sd">        re-offered crypto keys replace the decrypt state. Returns the latched</span>
+<span class="sd">        addresses and the streams whose keys rotated (for the log)."""</span>
+        <span class="n">prov_a</span><span class="p">,</span> <span class="n">prov_v</span> <span class="o">=</span> <span class="n">media_addr</span><span class="p">(</span><span class="n">offer</span><span class="p">,</span> <span class="s2">"audio"</span><span class="p">),</span> <span class="n">media_addr</span><span class="p">(</span><span class="n">offer</span><span class="p">,</span> <span class="s2">"video"</span><span class="p">)</span>
+        <span class="n">audio</span><span class="p">,</span> <span class="n">video</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_leg_media</span><span class="p">(</span><span class="n">call</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">call</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"intercom"</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">prov_a</span><span class="p">:</span>
+                <span class="n">audio</span><span class="o">.</span><span class="n">set_provider</span><span class="p">(</span><span class="n">prov_a</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">video</span> <span class="ow">and</span> <span class="n">prov_v</span><span class="p">:</span>
+                <span class="n">video</span><span class="o">.</span><span class="n">peer</span> <span class="o">=</span> <span class="n">prov_v</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">prov_a</span><span class="p">:</span>
+                <span class="n">audio</span><span class="o">.</span><span class="n">set_peer</span><span class="p">(</span><span class="n">b</span><span class="o">=</span><span class="n">prov_a</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">video</span> <span class="ow">and</span> <span class="n">prov_v</span><span class="p">:</span>
+                <span class="n">video</span><span class="o">.</span><span class="n">set_peer</span><span class="p">(</span><span class="n">b</span><span class="o">=</span><span class="n">prov_v</span><span class="p">)</span>
+        <span class="n">rekeys</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">kind</span><span class="p">,</span> <span class="n">media</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"audio"</span><span class="p">,</span> <span class="n">audio</span><span class="p">),</span> <span class="p">(</span><span class="s2">"video"</span><span class="p">,</span> <span class="n">video</span><span class="p">)):</span>
+            <span class="k">if</span> <span class="n">media</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">media</span><span class="o">.</span><span class="n">srtp</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">mline</span> <span class="o">=</span> <span class="nb">next</span><span class="p">((</span><span class="n">m</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">offer</span><span class="p">[</span><span class="s2">"media"</span><span class="p">]</span> <span class="k">if</span> <span class="n">m</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="n">kind</span> <span class="ow">and</span> <span class="n">m</span><span class="p">[</span><span class="s2">"port"</span><span class="p">]),</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">mline</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="k">if</span> <span class="n">media</span><span class="o">.</span><span class="n">srtp</span><span class="o">.</span><span class="n">accept_answer</span><span class="p">(</span><span class="n">mline</span><span class="p">):</span>
+                <span class="n">rekeys</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">kind</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">media</span><span class="o">.</span><span class="n">srtp</span><span class="o">.</span><span class="n">rx</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># the re-offer dropped encryption on this stream</span>
+        <span class="k">return</span> <span class="n">prov_a</span><span class="p">,</span> <span class="n">prov_v</span><span class="p">,</span> <span class="n">rekeys</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_reinvite_door_side</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pkt</span><span class="p">,</span> <span class="n">addr</span><span class="p">,</span> <span class="n">call</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""re-INVITE on the intercom/door leg: the hikvision firmware never</span>
+<span class="sd">        sends one, but answer with the established media state rather than</span>
+<span class="sd">        dropping the transaction (a hanging INVITE transaction is how calls</span>
+<span class="sd">        die - on either leg)"""</span>
+        <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"re-INVITE on the intercom leg of call </span><span class="si">%s</span><span class="s2"> - re-answering established SDP"</span><span class="p">,</span> <span class="n">call</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+        <span class="n">body</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">sdp_answer_talkback</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">o</span><span class="o">.</span><span class="n">serial</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">o</span><span class="o">.</span><span class="n">local_ip</span><span class="p">,</span> <span class="n">opts</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">o</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">call</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"intercom"</span>
+            <span class="k">else</span> <span class="n">sdp_answer_firmware</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">o</span><span class="o">.</span><span class="n">username</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">o</span><span class="o">.</span><span class="n">local_ip</span><span class="p">,</span> <span class="n">call</span><span class="o">.</span><span class="n">audio</span><span class="o">.</span><span class="n">port_a</span><span class="p">,</span> <span class="n">call</span><span class="o">.</span><span class="n">video</span><span class="o">.</span><span class="n">port_a</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="n">ok</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">in_dialog_response</span><span class="p">(</span><span class="n">pkt</span><span class="p">,</span> <span class="s2">"200 OK"</span><span class="p">,</span> <span class="n">ctype</span><span class="o">=</span><span class="s2">"application/sdp"</span><span class="p">)</span>
+        <span class="n">ok</span><span class="o">.</span><span class="n">body</span> <span class="o">=</span> <span class="n">body</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">ok</span><span class="p">,</span> <span class="n">addr</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_retransmitted_invite</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pkt</span><span class="p">,</span> <span class="n">addr</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""True if this INVITE is a UDP retransmit of a transaction we already</span>
