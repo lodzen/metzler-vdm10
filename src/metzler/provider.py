@@ -218,17 +218,19 @@ class SipProvider:
             body += self._media_block(kind, media)
         return body
 
-    def answer_sdp(self, offer, media):
-        """200 OK body for an inbound provider call: accept the first audio
-        m= line (SRTP when the offer was SAVP and we bound a session),
-        reject every other stream (port 0, offered proto kept)"""
+    def answer_sdp(self, offer, media, video=None):
+        """200 OK body for an inbound provider call or a re-INVITE answer:
+        accept the first enabled audio m= line (and the first video line when
+        `video` media is given — door-call re-INVITEs), reject every other
+        stream (port 0, offered proto kept)"""
         ip = self.sdp_ip()
         body = f"v=0\r\no=- 0 0 IN IP4 {ip}\r\ns=Talk session\r\nc=IN IP4 {ip}\r\nt=0 0\r\n"
-        answered = False
+        answered = set()
         for m in offer["media"]:
-            if m["type"] == "audio" and m["port"] and not answered:
-                body += self._media_block("audio", media)
-                answered = True
+            stream = media if m["type"] == "audio" else video
+            if m["type"] in ("audio", "video") and m["type"] not in answered and m["port"] and stream:
+                body += self._media_block(m["type"], stream)
+                answered.add(m["type"])
             else:
                 body += f"m={m['type']} 0 {m.get('proto') or 'RTP/AVP'} {' '.join(m['formats']) or '0'}\r\n"
         return body

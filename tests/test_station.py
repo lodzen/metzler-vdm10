@@ -424,6 +424,179 @@ def test_cancelled_own_fork_is_terminated_with_487(linphone_station):
     assert responses == ["SIP/2.0 200 OK", "SIP/2.0 487 Request Terminated"]
 
 
+# ---------------------------------------------------------------- re-INVITEs
+
+
+def reinvite(inv, cseq=114, body="", to=None):
+    """in-dialog re-INVITE from the peer that answered our trunk-leg INVITE:
+    same Call-ID, higher CSeq, To = our original From (tag included) - the
+    shape linphone sends after a wifi<->LTE network switch"""
+    p = sip(
+        f"INVITE sip:alice@127.0.0.1:5060 SIP/2.0\n"
+        f"Via: SIP/2.0/UDP 127.0.0.1:5099;branch=z9hG4bKreinv{cseq}\n"
+        f"From: <sip:alice@sip.linphone.org>;tag=prov1\n"
+        f"To: {to or inv.get('From')}\n"
+        f"Call-ID: {inv.get('Call-ID')}\nCSeq: {cseq} INVITE\n"
+        f"Contact: <sip:alice@10.9.9.9:41000>\nContent-Type: application/sdp\n\n"
+    )
+    p.body = body
+    return p
+
+
+def av_body(ip, aport, vport=None, peer=None):
+    proto = "RTP/SAVP" if peer else "RTP/AVP"
+    crypto = peer.crypto_attr() if peer else ""
+    body = (
+        f"v=0\r\no=- 2 2 IN IP4 {ip}\r\ns=-\r\nc=IN IP4 {ip}\r\nt=0 0\r\n"
+        f"m=audio {aport} {proto} 0 101\r\n{crypto}a=rtpmap:0 PCMU/8000\r\n"
+    )
+    if vport:
+        body += f"m=video {vport} {proto} 96\r\n{crypto}a=rtpmap:96 H264/90000\r\na=recvonly\r\n"
+    return body
+
+
+def establish_intercom(st):
+    """drive an intercom call to established; returns the live trunk INVITE"""
+    st.on_invite(intercom_invite(), CALLER)
+    inv = provider_invites(st)[0]
+    peer = SrtpSession() if srtp_available() else None
+    st.on_response(
+        response(inv, "200 OK", "Content-Type: application/sdp", av_body("10.9.9.9", 41002, peer=peer)), PROXY
+    )
+    return inv
+
+
+def test_reinvite_is_not_the_fork_and_gets_a_200_with_sdp(linphone_station):
+    """the production call drop: ~40s in, linphone re-INVITEd its new network
+    position on the SAME provider Call-ID - the fork guard answered only
+    100 Trying, the peer waited in vain and BYEd 3s later. The fork copy is
+    tagless; the re-INVITE carries the dialog's To tag and must be answered"""
+    st = linphone_station
+    inv = establish_intercom(st)
+    pcid = inv.get("Call-ID")
+    n = len(st.sent)
+    st.on_invite(reinvite(inv, body=av_body("10.10.10.10", 51002)), PROXY)
+    sent = [(p.status_line, a) for p, a in st.sent[n:] if a == PROXY]
+    assert sent == [("SIP/2.0 200 OK", PROXY)]
+    assert pcid not in st.fork_invites  # never classified as the looped-back fork
+
+
+def test_reinvite_relatches_the_media_peer(linphone_station):
+    """the point of the re-INVITE: RTP must flow to the peer's NEW address"""
+    st = linphone_station
+    inv = establish_intercom(st)
+    call = st.calls["extcall1"]
+    assert call.media.peer == ("10.9.9.9", 41002)
+    st.on_invite(reinvite(inv, body=av_body("10.10.10.10", 51002)), PROXY)
+    assert call.media.peer == ("10.10.10.10", 51002)
+
+
+def test_reinvite_answer_mirrors_our_media_and_echoes_cseq(linphone_station):
+    st = linphone_station
+    inv = establish_intercom(st)
+    call = st.calls["extcall1"]
+    st.on_invite(reinvite(inv, body=av_body("10.10.10.10", 51002)), PROXY)
+    ok = [p for p, a in st.sent if a == PROXY and p.status_line == "SIP/2.0 200 OK"][-1]
+    assert ok.get("CSeq") == "114 INVITE"
+    answer = parse_sdp(ok.body)
+    assert media_addr(answer, "audio") == ("127.0.0.1", call.media.rtp_port)
+    assert answer["media"][0]["formats"][0] == "0"  # PCMU as originally negotiated
+
+
+@pytest.mark.skipif(not srtp_available(), reason="cryptography not installed")
+def test_reinvite_rekeys_the_srtp_stream(linphone_station):
+    """the network-switched offer carries fresh crypto keys: the decrypt state
+    must follow or every post-switch packet dies on the auth tag"""
+    st = linphone_station
+    inv = establish_intercom(st)
+    call = st.calls["extcall1"]
+    assert call.media.srtp and call.media.srtp.rx is not None
+    new_peer = SrtpSession()
+    st.on_invite(reinvite(inv, body=av_body("10.10.10.10", 51002, peer=new_peer)), PROXY)
+    pkt = struct.pack(">BBHII", 0x80, 0, 7, 160, 0x1234) + b"\x2a" * 160
+    assert call.media.srtp.rx.unprotect(new_peer.tx.protect(pkt)) == pkt
+    # our answer keeps encrypting with our own key - and says so
+    ok = [p for p, a in st.sent if a == PROXY and p.status_line == "SIP/2.0 200 OK"][-1]
+    assert "a=crypto:1 AES_CM_128_HMAC_SHA1_80" in ok.body
+
+
+def test_reinvite_retransmit_reanswers_the_same_200(linphone_station):
+    """UDP retransmits of the re-INVITE (our 200 can be lost) are idempotent:
+    same media update, fresh 200 every time"""
+    st = linphone_station
+    inv = establish_intercom(st)
+    call = st.calls["extcall1"]
+    ri = reinvite(inv, body=av_body("10.10.10.10", 51002))
+    st.on_invite(ri, PROXY)
+    n = len(st.sent)
+    st.on_invite(ri, PROXY)
+    assert [p.status_line for p, a in st.sent[n:] if a == PROXY] == ["SIP/2.0 200 OK"]
+    assert call.media.peer == ("10.10.10.10", 51002)
+
+
+def test_reinvite_before_the_answer_gets_a_481(linphone_station):
+    """re-INVITEs need a confirmed dialog (RFC 3261 14.1): one arriving while
+    the leg still rings is bogus - 481, and the ringing call is untouched"""
+    st = linphone_station
+    st.on_invite(intercom_invite(), CALLER)
+    inv = provider_invites(st)[0]
+    n = len(st.sent)
+    st.on_invite(reinvite(inv, body=av_body("10.10.10.10", 51002)), PROXY)
+    assert [p.status_line for p, a in st.sent[n:] if a == PROXY] == ["SIP/2.0 481 Call/Transaction Does Not Exist"]
+    assert "extcall1" in st.calls
+
+
+def test_reinvite_on_an_unknown_dialog_gets_a_481(linphone_station):
+    st = linphone_station
+    inv = intercom_invite(call_id="ghost1")
+    n = len(st.sent)
+    st.on_invite(reinvite(inv, body=av_body("10.10.10.10", 51002)), PROXY)
+    assert [p.status_line for p, a in st.sent[n:] if a == PROXY] == ["SIP/2.0 481 Call/Transaction Does Not Exist"]
+    assert st.calls == {}
+
+
+def test_door_side_reinvite_is_answered_with_the_established_sdp(linphone_station):
+    """the hikvision firmware never re-INVITEs - but a stray one on the
+    intercom leg must not hang either: answer the established media state"""
+    st = linphone_station
+    establish_intercom(st)
+    call = st.calls["extcall1"]
+    inv = call.invite
+    ri = sip(
+        f"INVITE sip:10000000003@127.0.0.1:5060 SIP/2.0\n"
+        f"Via: SIP/2.0/UDP 127.0.0.1:5097;branch=z9hG4bKdoorreinv\n"
+        f"From: {inv.get('From')}\nTo: {inv.get('To')};tag={call.to_tag}\n"
+        f"Call-ID: extcall1\nCSeq: 21 INVITE\nContent-Type: application/sdp\n\n"
+    )
+    ri.body = av_body("10.8.8.8", 30000)
+    n = len(st.sent)
+    st.on_invite(ri, CALLER)
+    oks = [p for p, a in st.sent[n:] if a == CALLER and p.status_line == "SIP/2.0 200 OK"]
+    assert len(oks) == 1 and "a=isSpecialType:2" in oks[0].body  # the talkback answer template
+
+
+def test_door_call_reinvite_relatches_both_relays(trunk_station):
+    """door calls relay raw RTP on two legs: the re-INVITE rebinds both
+    provider-side peers, and the answer keeps the video m= line alive"""
+    st = trunk_station
+    inv0 = intercom_invite("doorbell1")
+    inv0.body = sdp_answer_firmware("10000000000", "127.0.0.1", 30000, 30002)
+    st.on_invite(inv0, CALLER)
+    inv = provider_invites(st)[0]
+    st.on_response(
+        response(inv, "200 OK", "Content-Type: application/sdp", av_body("10.9.9.9", 41002, vport=41004)), PROXY
+    )
+    call = st.calls["doorbell1"]
+    assert call.audio.peer_b == ("10.9.9.9", 41002) and call.video.peer_b == ("10.9.9.9", 41004)
+    st.on_invite(reinvite(inv, body=av_body("10.10.10.10", 51002, vport=51004)), PROXY)
+    assert call.audio.peer_b == ("10.10.10.10", 51002)
+    assert call.video.peer_b == ("10.10.10.10", 51004)
+    ok = [p for p, a in st.sent if a == PROXY and p.status_line == "SIP/2.0 200 OK"][-1]
+    answer = parse_sdp(ok.body)
+    assert media_addr(answer, "audio") == ("127.0.0.1", call.audio.port_b)
+    assert media_addr(answer, "video") == ("127.0.0.1", call.video.port_b)  # not rejected with port 0
+
+
 def test_inbound_provider_call_is_declined_not_bridged_back(linphone_station):
     st = linphone_station
     st.on_invite(intercom_invite(call_id="from-linphone"), PROXY)

@@ -34,6 +34,11 @@ class ProviderBridgeMixin:
             sdp["ip"],
             len(sdp["media"]),
         )
+        if "tag=" in (pkt.get("To") or ""):
+            # a To tag means the dialog already exists - this is an in-dialog
+            # re-INVITE, never a new call (and in particular never the looped-
+            # back fork: that one is a copy of our original tagless INVITE)
+            return self._reinvite(pkt, addr)
         if self._retransmitted_invite(pkt, addr):
             return
         if self._provider_loop_guard(pkt, addr):
@@ -150,6 +155,101 @@ class ProviderBridgeMixin:
             del self.fork_invites[old]
         self.fork_invites[pkt.get("Call-ID")] = (pkt, addr, now)
         self.send(self.in_dialog_response(pkt, "100 Trying"), addr)
+
+    # -- in-dialog re-INVITE ---------------------------------------------------
+    # The mobile re-negotiates media this way: after a network switch (wifi
+    # <-> LTE) linphone re-offers its new addresses/ports and fresh SRTP keys
+    # on the SAME Call-ID it answered. Answering only 100 Trying (or nothing)
+    # leaves the peer's transaction open - after a few seconds it must BYE.
+    # That is exactly how the production call died ~40s in. The fork guard is
+    # not fooled into this path: the fork copy carries no To tag.
+
+    def _reinvite(self, pkt, addr):
+        """in-dialog re-INVITE: update the leg's media from the new offer and
+        answer 200 OK with our (unchanged) SDP. Idempotent - every retransmit
+        re-applies the same update and re-sends the 200."""
+        cid = pkt.get("Call-ID")
+        trunk = next((t for t in (self.provider, self.fritz) if t and cid in t.calls), None)
+        if trunk is not None:  # a leg we originated; the peer re-INVITEs back
+            call = trunk.calls[cid]
+            established = call.prov_established
+        else:
+            call = self.calls.get(cid)
+            if call is not None and not call.inbound:
+                return self._reinvite_door_side(pkt, addr, call)
+            trunk = call.trunk if call else None
+            established = bool(call and call.media)
+        if call is None or trunk is None or not established:
+            # re-INVITEs need a confirmed dialog - before the 200/ACK (or after
+            # teardown) the correct answer is 481
+            log.info("re-INVITE on unconfirmed/unknown dialog %s - 481", cid)
+            return self.send(self.in_dialog_response(pkt, "481 Call/Transaction Does Not Exist"), addr)
+        offer = parse_sdp(pkt.body)
+        prov_a, prov_v, rekeys = self._reinvite_media(call, offer)
+        log.info(
+            "re-INVITE on %s leg of call %s: audio %s video %s%s - 200 OK",
+            trunk.label,
+            cid,
+            prov_a,
+            prov_v,
+            f", rekeyed {'+'.join(rekeys)}" if rekeys else "",
+        )
+        audio, video = self._leg_media(call)
+        ok = self.in_dialog_response(pkt, "200 OK", ctype="application/sdp")
+        ok.body = trunk.answer_sdp(offer, audio, video=video)
+        self.send(ok, addr)
+
+    @staticmethod
+    def _leg_media(call):
+        """(audio, video) media objects of the call's SIP-facing leg"""
+        if call.kind == "intercom":
+            return call.media, call.media.video
+        return call.audio, call.video
+
+    def _reinvite_media(self, call, offer):
+        """rebind the SIP-facing media peers + SRTP rx keys from the re-INVITE
+        offer: network-switched RTP must flow to the new address, and the
+        re-offered crypto keys replace the decrypt state. Returns the latched
+        addresses and the streams whose keys rotated (for the log)."""
+        prov_a, prov_v = media_addr(offer, "audio"), media_addr(offer, "video")
+        audio, video = self._leg_media(call)
+        if call.kind == "intercom":
+            if prov_a:
+                audio.set_provider(prov_a)
+            if video and prov_v:
+                video.peer = prov_v
+        else:
+            if prov_a:
+                audio.set_peer(b=prov_a)
+            if video and prov_v:
+                video.set_peer(b=prov_v)
+        rekeys = []
+        for kind, media in (("audio", audio), ("video", video)):
+            if media is None or media.srtp is None:
+                continue
+            mline = next((m for m in offer["media"] if m["type"] == kind and m["port"]), None)
+            if mline is None:
+                continue
+            if media.srtp.accept_answer(mline):
+                rekeys.append(kind)
+            else:
+                media.srtp.rx = None  # the re-offer dropped encryption on this stream
+        return prov_a, prov_v, rekeys
+
+    def _reinvite_door_side(self, pkt, addr, call):
+        """re-INVITE on the intercom/door leg: the hikvision firmware never
+        sends one, but answer with the established media state rather than
+        dropping the transaction (a hanging INVITE transaction is how calls
+        die - on either leg)"""
+        log.info("re-INVITE on the intercom leg of call %s - re-answering established SDP", call.id)
+        body = (
+            sdp_answer_talkback(self.o.serial, self.o.local_ip, opts=self.o)
+            if call.kind == "intercom"
+            else sdp_answer_firmware(self.o.username, self.o.local_ip, call.audio.port_a, call.video.port_a)
+        )
+        ok = self.in_dialog_response(pkt, "200 OK", ctype="application/sdp")
+        ok.body = body
+        self.send(ok, addr)
 
     def _retransmitted_invite(self, pkt, addr):
         """True if this INVITE is a UDP retransmit of a transaction we already
