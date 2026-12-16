@@ -199,10 +199,15 @@ and arms `taskSipSessionCtrl` @ `0x000e56e4`.
 
 ## 5. Media — what actually flows
 
-### 5.1 Verified model: RTSP pulls, not SIP RTP
+### 5.1 V2.0.24 room calls: static RTSP path
 
-The SDP carries no ports — media is established by each side **pulling
-RTSP** from the peer's `:554` (verified, `ANALYSIS.md` §5):
+For the V2.0.24 indoor firmware, `sip_callLongNum` @ `0x000e4ee0`
+builds the header-only extension INVITE and assigns room call type 3.
+The ringing workers `call_newCall01` @ `0x000e5fa4` and
+`call_newCall02` open `openVisStream` for types other than 7 and 0xb;
+the answered caller's ACK path also opens it for non-0xb calls
+(`vdm10_1.0/sip/client/uas_calls.c` and `ack_tail.c`). The stream-opening
+chain leads to an **RTSP pull**:
 `openVisStream` (mq msg 3) → `/mq-talkBackVideo` →
 `ipc_talkBackVideoProcess` @ `0x00079068` → `ipc_getTalkBackVideo` @
 `0x00078d14` → `talkBackOpenStreaming` @ `0x00114acc` →
@@ -211,10 +216,11 @@ RTSP** from the peer's `:554` (verified, `ANALYSIS.md` §5):
 password credential, DESCRIBE/SETUP/PLAY, RTP **interleaved in the RTSP
 TCP connection**. The door advertises H.264 (`trackID=1`, ch 0/1) +
 PCMU (`trackID=2`, ch 2/3); an indoor station's server sends only PCMU
-on ch 2 despite advertising video (verified — indoor↔indoor calls are
-audio-only). The *callee* pulls the caller's `:554` at ring (the
-preview); after ACK the peer pulls the answerer's `:554` — this
-symmetric pull is the bidirectional-audio mechanism.
+on ch 2 despite advertising video (previous live observation). The callee
+opens the stream during ringing and the caller opens it after ACK, subject
+to the relevant firmware state and configuration gates. This is static
+evidence for the V2.0.24 room-call path, not proof that every indoor call
+uses only RTSP or that both audio directions were isolated in a live test.
 
 ### 5.2 Door-call media direction
 

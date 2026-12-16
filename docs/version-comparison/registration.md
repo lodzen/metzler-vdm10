@@ -32,6 +32,83 @@ or random blob. Full sanitized evidence is in
 `research/extension-pairing/2026-11-30-192.168.178.35.md` and
 `research/extension-pairing/results.md`.
 
+### Call and media comparison — 2026-12-04
+
+The simulator called the main `10000000000` directly. SIP completed
+`100 Trying → 101 → 180 → 200`; the simulator sent ACK and the main later
+sent BYE. The user did not hear the tone. Full endpoint packet capture
+(`call-captures/main-call-20261204-113852.pcapng`, retained locally) showed:
+
+- 779 unique PCMU RTP packets from simulator UDP/51650 to main UDP/9654.
+- The main attempted TCP RTSP to the simulator on port 554, but received
+  RST because this trial's RTSP server was configured on 15554.
+- Static V2.2.100 code uses `cli_invite_registered_device` @`0x00139fa4`
+  for calls to registered peers and builds a real-media SDP. The Python
+  simulator sent its header-only `sdp_answer_talkback` template instead.
+
+On the corrected retry, the simulator listened on :554. The main completed
+RTSP OPTIONS/DESCRIBE/SETUP/PLAY with 200 responses; 228 unique PCMU RTP
+sequences and 234 RTSP tone frames were sent, and the user confirmed the tone
+was audible. The main ended the call about 4.7 seconds after answer, before
+the six-second tone window elapsed. Thus the RTSP port mismatch explains the
+first trial's failed RTSP connection; it did not establish the only audio
+path, as RTP was also active. The successful retry still used the
+header-only outbound SDP and was audible, so that offer shape did not block
+this call on this test unit. Exact SDP mirroring remains untested. The unit is
+V2.1.54 and generation remains unknown; do not generalize to V2.2.x.
+
+In a subsequent native Windows local-audio test, two outbound calls using
+negotiated RTP only produced no audible speech in either direction, and the
+second received no RTP audio despite sending 1,077 packets. With the
+opt-in additional RTSP duplex path, the simulator pulled the main's PCMU RTSP
+stream with a 200 PLAY response and served its microphone on TCP/554. The user
+confirmed two-way speech through a Jabra Speak2. Both outbound RTP and RTSP
+were active, so the direction responsible for playback on the main was not
+isolated. This is V2.1.54 / unknown-generation evidence, not a v1/v2
+comparison.
+
+### Compatibility boundaries
+
+The V2.0.24 indoor firmware registers `GET /ISAPI/System/deviceInfo`.
+Its GET handler checks permission `0x800000` and builds DeviceInfo XML
+including `firmwareVersion`; see
+[`isapi-endpoints.md`](../firmware/isapi-endpoints.md) and the retained
+`vdm10_1.0/isapi/system_do.c` analysis. The endpoint is statically
+established on v1, not live-tested there. V2.1.54 returned its model and
+firmware using an authenticated SDK GET; its direct HTTP ports were closed.
+
+The owner states V2.0.24 is the last v1 indoor firmware and later versions
+should be v2. Under that rule this V2.1.54 indoor is **likely v2**;
+independent hardware confirmation is pending. Apply the rule only to a
+confirmed indoor using the actual firmware version, not the SIP
+`V2.0.0` protocol field or an outdoor firmware number. With SDK administrator
+credentials configured, the library detects and reports a provisional
+generation before registration. A direct call to the identified v2 registrar
+adds the v2 SDP version and uses RTSP duplex on a negotiated-RTP answer;
+unidentified and routed peers keep the existing behavior. Explicit profile
+and RTSP overrides are available. SDK detection on V2.1.54 was live-tested;
+the new automatic call policy and the v1/V2.2.x SDK paths remain untested
+on hardware.
+
+The V2.0.24 indoor room-call code assigns type 3, uses a header-only
+INVITE and opens the RTSP visual stream at the ringing callee and after
+the caller's ACK. Type 0xb is a separate fixed RTP talkback path.
+V2.2.100 has a registered-device INVITE builder with media SDP, but its
+call workers also contain RTSP and alternate-media branches gated by
+session state. SDP `m=` lines alone do not prove which audio transport a
+peer actually uses. On the V2.1.54 test unit, the working Windows call used
+both RTP and RTSP; neither generation nor the individual transmit path is
+established by that observation.
+
+The simulator records an `xml-key` registrar protocol observation when a
+successful REGISTER has the `regXML` version and random fields. This is a
+wire-format observation, **not** a v1/v2 hardware identifier: V2.1.54
+already exhibits it. Empty, malformed, or other responses remain unknown.
+Registration uses escaped XML and includes the identity on unregister for
+both builds; call media follows the negotiated answer, with RTSP duplex
+automatically enabled only for the identified v2 registrar as described
+above. The hardware mapping and automatic call policy remain unverified.
+
 ## 1. Side-by-side
 
 | Aspect | V2.0.24 (old) | V2.2.100 (new) |
@@ -90,8 +167,8 @@ Cross-referenced to `src/metzler/station/registration.py` and
 | 2 | **Digest mandatory when auth mode on** | OK — 401/407 → MD5 retry (`registration.py:89-94`); `digest.py:20-44` implements the exact no-qop formula and preserves `opaque`; synthetic challenge verified (`VDM10_2.0/analysis/simulator-digest-check.json`) | none for the formula; ensure the device is in the mode you expect (see `config-and-gates.md`) |
 | 3 | **Realm must match** | OK — realm copied verbatim from `WWW-Authenticate` | none |
 | 4 | **Per-number password** | gap — sim sends one `--password` for its number | provision *that extension's* SIP password via the device's management workflow (writer not traced — do not invent an endpoint) and use it; do **not** register the main station's own number as a workaround |
-| 5 | **XML must be well-formed** | gap — `reg_xml()` interpolates serial/name/MAC **without escaping** (`registration.py:36-43`); `&`/`<` breaks TinyXML | XML-escape text values |
-| 6 | **Unregister needs the body** | gap — `Expires: 0` sends empty body (`registration.py:62`), V2 parses body *first* → early exit, binding likely stays stale, wire result is timeout/reflected request rather than a clean status | send the same `<regXML>` body on unregister |
+| 5 | **XML must be well-formed** | simulator escapes text values in `reg_xml()` | unusual-character values remain untested on physical devices |
+| 6 | **Unregister needs the body** | simulator and discovery probe send `regXML` on `Expires: 0`; V2.1.54 accepted a bodyful unregister | V2.2.100 live verification remains open |
 | 7 | **Do not assume an error status on the wire** | n/a | an XML failure sets internal `0x194` but *no response object is built*; a timeout or echoed request is the plausible wire result — verify with a capture before diagnosing |
 | 8 | **Response body ignorable for REGISTER itself** | OK — sim ignores 200 body (`registration.py:95-103`); acceptance is already decided | none for registration; **later** SIP2.0 MESSAGE/encrypted signaling needs the `random`+key (PBKDF2(`%s_%s`,5000)/AES-128-CBC/base64) — registration success is not proof calls work |
 | 9 | **Number shape vs 410 gate** | depends on config | in compat mode a non-type-1 peer registering at a type-1 indoor is rejected `410` when site fields differ; a `TFFFUU000II` number (UU≠0, RRR=0) classifies type 1 and bypasses the gate |

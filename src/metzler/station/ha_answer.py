@@ -2,7 +2,7 @@
 
 import logging
 
-from metzler.sip.sdp import parse_sdp, sdp_answer_firmware, sdp_answer_talkback
+from metzler.sip.sdp import parse_sdp, sdp_answer_firmware, sdp_answer_talkback, sdp_session_version
 from metzler.station.ha_media import HaCallMedia, HaIntercomMedia
 
 log = logging.getLogger("indoor")
@@ -70,7 +70,13 @@ class HaAnswerMixin:
 
     def _ha_answer_sdp(self, call, talkback):
         if talkback:
-            return sdp_answer_talkback(self.o.serial, self.o.local_ip, self.o.talkback_port, opts=self.o)
+            return sdp_answer_talkback(
+                self.o.serial,
+                self.o.local_ip,
+                self.o.talkback_port,
+                opts=self.o,
+                version=sdp_session_version(call.invite.body),
+            )
         return sdp_answer_firmware(self.o.username, self.o.local_ip, call.local.audio_port, call.local.video_port)
 
     def hangup_call(self, cid):

@@ -73,6 +73,14 @@ def test_env_supplies_parser_defaults():
     assert o.auto_answer == "extension"
 
 
+def test_invalid_firmware_environment_default_is_rejected(capsys):
+    ap = build_parser({"INDOOR_FIRMWARE": "v3"})
+    o = ap.parse_args([])
+    with pytest.raises(SystemExit):
+        cli.finalize_options(o, ap)
+    assert "INDOOR_FIRMWARE must be auto, v1, or v2" in capsys.readouterr().err
+
+
 def test_linphone_target_defaults_to_the_account():
     o = make_opts("--sip-host", "sip.linphone.org", "--sip-user", "alice", "--sip-pass", "x")
     assert o.sip_domain == "sip.linphone.org"

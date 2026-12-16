@@ -25,6 +25,7 @@ with 488 is re-offered plain RTP.
 
 from metzler.cli import build_parser, finalize_options, main
 from metzler.config import answer_policy, env_bool, env_default, load_env
+from metzler.firmware import FirmwareGeneration, FirmwareInfo, parse_device_info, read_indoor_firmware
 from metzler.media.g711 import alaw_to_pcm, pcm_to_ulaw, ulaw_to_pcm
 from metzler.media.intercom import IntercomMedia, SipIntercomMedia
 from metzler.media.local import LocalMediaBridge
@@ -55,6 +56,8 @@ __all__ = [
     "SRTP_SUITE",
     "UA",
     "Call",
+    "FirmwareGeneration",
+    "FirmwareInfo",
     "IndoorStation",
     "IntercomMedia",
     "LocalMediaBridge",
@@ -81,8 +84,10 @@ __all__ = [
     "main",
     "md5",
     "media_addr",
+    "parse_device_info",
     "parse_sdp",
     "pcm_to_ulaw",
+    "read_indoor_firmware",
     "sdp_answer_firmware",
     "sdp_answer_talkback",
     "set_rtp_range",

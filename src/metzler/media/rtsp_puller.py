@@ -15,17 +15,21 @@ class RtspPuller(threading.Thread):
     """pulls the caller's rtsp://<caller>:554 stream -> their audio to the speaker,
     their video to ffplay. The callee side of the symmetric intercom pull."""
 
-    def __init__(self, o, host, on_audio, on_video):
+    def __init__(self, o, host, on_audio, on_video, password=None):
         super().__init__(daemon=True)
         self.o, self.host = o, host
         self.on_audio, self.on_video = on_audio, on_video
+        self.password = password
         self.running = True
         self.conn = None
         self.seen = set()
 
     def run(self):
         self.uri = f"rtsp://{self.host}:{self.o.rtsp_port}/ch1/main/av_stream"
-        self.tok = base64.b64encode(f"admin:{self.o.password}".encode()).decode()
+        password = self.password if self.password is not None else getattr(self.o, "rtsp_password", None)
+        if password is None:
+            password = self.o.password
+        self.tok = base64.b64encode(f"admin:{password}".encode()).decode()
         self.buf, self.session, self.cseq = b"", "", 0
         try:
             self.conn = socket.create_connection((self.host, self.o.rtsp_port), timeout=5)
@@ -58,6 +62,9 @@ class RtspPuller(threading.Thread):
         )
         r, self.buf = read_rtsp_request(conn, self.buf)
         r = r.decode(errors="replace") if r else ""
+        status = r.split("\r\n", 1)[0] if r else "no response"
+        if not re.match(r"^RTSP/\d+\.\d+ 2\d\d(?:\s|$)", status):
+            raise OSError(f"RTSP {method} failed: {status}")
         m = re.search(r"Session:\s*([^;\s]+)", r)
         if m:
             self.session = m.group(1)  # the session id is issued by SETUP

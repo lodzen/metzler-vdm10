@@ -24,6 +24,11 @@ dependencies = [
     "cryptography>=44",
 ]
 
+[project.optional-dependencies]
+windows-audio = [
+    "sounddevice>=0.5.1,<0.6",
+]
+
 [project.urls]
 Repository = "https://github.com/lodzen/metzler-vdm10"
 Documentation = "https://github.com/lodzen/metzler-vdm10/tree/main/docs"

@@ -14,6 +14,7 @@ from metzler.sip.sdp import (
     parse_sdp,
     sdp_answer_firmware,
     sdp_answer_talkback,
+    sdp_session_version,
     telephone_event_pt,
 )
 from metzler.station.call import Call
@@ -368,7 +369,9 @@ class ProviderBridgeMixin:
         """the caller's 200 OK body in its own dialect: header-only with the
         private attrs for intercom calls, firmware-style m= lines for door calls"""
         if call.kind == "intercom":
-            return sdp_answer_talkback(self.o.serial, self.o.local_ip, opts=self.o)
+            return sdp_answer_talkback(
+                self.o.serial, self.o.local_ip, opts=self.o, version=sdp_session_version(call.invite.body)
+            )
         return sdp_answer_firmware(self.o.username, self.o.local_ip, call.audio.port_a, call.video.port_a)
 
     def _connect_media(self, call, prov_a, prov_v):

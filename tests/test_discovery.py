@@ -4,6 +4,7 @@ import re
 import socket
 import threading
 import time
+import xml.etree.ElementTree as ET
 
 import pytest
 
@@ -115,6 +116,19 @@ def test_registrar_probe_200_then_unregister():
     # the 200 inserts a row -> probe must follow with an Expires:0 unregister
     assert any("Expires: 0" in p or "expires: 0" in p.lower() for p in got)
     assert any("<sipNum>10000000000</sipNum>" in p for p in got)
+
+
+def test_probe_unregister_includes_valid_xml_and_byte_length():
+    packet = discovery._reg_packet(
+        "127.0.0.1", "10000000002", "id", 0, "Q&é", "02:00:00:00:00:01", 0, "127.0.0.1", 5060, 5065
+    )
+    head, body = packet.split(b"\r\n\r\n", 1)
+    assert f"Content-Length: {len(body)}".encode() in head
+    assert ET.fromstring(body).findtext("regDevSerial") == "Q&é"
+    config_probe = discovery._build_register("127.0.0.1", "10000000002", "127.0.0.1", 0, "Q&é", "00")
+    head, body = config_probe.split(b"\r\n\r\n", 1)
+    assert f"Content-Length: {len(body)}".encode() in head
+    assert ET.fromstring(body).findtext("regDevSerial") == "Q&é"
 
 
 def test_registrar_probe_410_means_taken():

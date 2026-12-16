@@ -1,12 +1,16 @@
 """IndoorStation signalling against captured/derived firmware behaviour.
 Outgoing packets are recorded (conftest.station_factory), never sent."""
 
+import socket
 import struct
 import time
+import xml.etree.ElementTree as ET
 
 import pytest
 
 from conftest import sip
+from metzler.firmware import FirmwareGeneration, FirmwareInfo
+from metzler.media.local import LocalMediaBridge
 from metzler.media.srtp import SrtpSession, srtp_available
 from metzler.sip.sdp import (
     media_addr,
@@ -14,6 +18,8 @@ from metzler.sip.sdp import (
     sdp_answer_firmware,
     sdp_answer_talkback,
 )
+from metzler.station.core import StationCore
+from metzler.station.registration import RegistrarProtocol, registrar_protocol
 from test_digest import LINPHONE_CHALLENGE
 
 CALLER = ("127.0.0.1", 5097)
@@ -61,6 +67,55 @@ def test_reg_xml_matches_firmware_field_order(station_factory):
     )
 
 
+def test_registration_xml_escapes_text(station_factory):
+    st = station_factory()
+    st.regs[0].name = "Küche & <Flur>"
+    root = ET.fromstring(st.reg_xml())
+    assert root.findtext("regDevName") == "Küche & <Flur>"
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        ("<regXML><version>V2.0.0</version><random>abc</random></regXML>", RegistrarProtocol.XML_KEY),
+        ("<regXML><version>V2.0.0</version></regXML>", RegistrarProtocol.UNKNOWN),
+        ("<regXML><version>V2.0.0</version><random>abc", RegistrarProtocol.UNKNOWN),
+        ("", RegistrarProtocol.UNKNOWN),
+    ],
+)
+def test_registration_protocol_is_not_a_hardware_fingerprint(body, expected):
+    assert registrar_protocol(body) == expected
+
+
+def test_register_records_protocol_from_success(station_factory):
+    st = station_factory()
+    reg = st.regs[0]
+    reply = sip("SIP/2.0 200 OK\n\n<regXML><version>V2.0.0</version><random>abc</random></regXML>")
+    st.send = lambda packet, addr: reg.reg_queue.put(reply)
+    reg.register_once()
+    assert reg.protocol is RegistrarProtocol.XML_KEY
+    reply.body = ""
+    reg.register_once()
+    assert reg.protocol is RegistrarProtocol.UNKNOWN
+
+
+def test_send_uses_utf8_body_byte_length(station_factory):
+    st = station_factory()
+    receiver = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        receiver.bind(("127.0.0.1", 0))
+        receiver.settimeout(1)
+        packet = st.build_register()
+        packet.body = "Küche"
+        StationCore.send(st, packet, receiver.getsockname())
+        data, _ = receiver.recvfrom(65535)
+        head, body = data.split(b"\r\n\r\n", 1)
+        assert b"Content-Length: 6" in head
+        assert body == "Küche".encode()
+    finally:
+        receiver.close()
+
+
 def test_register_and_unregister(station_factory):
     st = station_factory()
     p = st.build_register()
@@ -106,6 +161,104 @@ def test_call_out_via_registrar(station_factory):
     st.registered.set()
     st.call_out("10000000001")
     assert st.sent[-1][1] == ("127.0.0.1", 5098)
+
+
+def test_firmware_detection_applies_only_to_the_registrar(station_factory, monkeypatch):
+    st = station_factory("--local-tone", "440", "--firmware", "auto", "--device-password", "admin-secret")
+    monkeypatch.setattr(
+        "metzler.station.registration.read_indoor_firmware",
+        lambda host, user, password: FirmwareInfo("VDM10-IS-B-POE", "V2.1.54", FirmwareGeneration.V2),
+    )
+    st.regs[0].detect_firmware()
+    st.registered.set()
+    st.call_out("10000000000@127.0.0.1")
+    attrs = [line for line in st.sent[-1][0].body.splitlines() if line.startswith("a=")]
+    assert attrs[3] == "a=isSpecialType:2"
+    assert attrs[-1] == "a=version:V2.0.0"
+    st.call_out("10000000001@10.0.0.47")
+    assert "a=version:" not in st.sent[-1][0].body
+    st.call_out("10000000001")
+    assert "a=version:" not in st.sent[-1][0].body
+
+
+def test_firmware_detection_failure_keeps_unknown(station_factory, monkeypatch, caplog):
+    st = station_factory("--local-tone", "440", "--device-password", "secret")
+
+    def fail(*args):
+        raise OSError("offline")
+
+    monkeypatch.setattr("metzler.station.registration.read_indoor_firmware", fail)
+    st.regs[0].detect_firmware()
+    assert st.regs[0].firmware is FirmwareGeneration.UNKNOWN
+    assert "firmware detection failed" in caplog.text
+
+
+def test_explicit_firmware_profile_does_not_query_device(station_factory, monkeypatch):
+    st = station_factory("--local-tone", "440", "--firmware", "v1", "--device-password", "secret")
+
+    def fail(*args):
+        pytest.fail("explicit profile must not query the device")
+
+    monkeypatch.setattr("metzler.station.registration.read_indoor_firmware", fail)
+    st.regs[0].detect_firmware()
+    assert st.regs[0].firmware is FirmwareGeneration.V1
+
+
+@pytest.mark.parametrize("configured_password", [None, "rtsp-secret"])
+@pytest.mark.parametrize(
+    ("generation", "target", "media_ip", "override", "enabled", "password"),
+    [
+        (FirmwareGeneration.V2, "10000000000@127.0.0.1", "127.0.0.1", None, True, "admin-secret"),
+        (FirmwareGeneration.V1, "10000000000@127.0.0.1", "127.0.0.1", None, False, None),
+        (FirmwareGeneration.UNKNOWN, "10000000000@127.0.0.1", "127.0.0.1", None, False, None),
+        (FirmwareGeneration.V2, "10000000001", "127.0.0.1", None, False, None),
+        (FirmwareGeneration.V2, "10000000000@127.0.0.1", "10.0.0.9", None, False, None),
+        (FirmwareGeneration.V2, "10000000000@127.0.0.1", "127.0.0.1", False, False, None),
+        (FirmwareGeneration.V2, "10000000000@127.0.0.1", "10.0.0.9", True, True, None),
+    ],
+)
+def test_v2_rtsp_duplex_only_follows_identified_registrar(
+    station_factory, monkeypatch, generation, target, media_ip, override, enabled, password, configured_password
+):
+    class Media(LocalMediaBridge):
+        def __init__(self):
+            self.rtsp = None
+
+        def start(self):
+            pass
+
+        def enable_rtsp(self, server, peer_ip, password=None):
+            self.rtsp = (peer_ip, password)
+
+        def stop(self):
+            pass
+
+    st = station_factory("--local-tone", "440", "--device-password", "admin-secret")
+    st.o.rtsp_duplex = override
+    st.o.rtsp_password = configured_password
+    st.regs[0].firmware = generation
+    st.registered.set()
+    st.call_out(target)
+    out = next(iter(st.out_calls.values()))
+    media = Media()
+    monkeypatch.setattr(st, "_outbound_media", lambda *args: media)
+    monkeypatch.setattr(st, "_ack_outbound", lambda *args: None)
+    resp = response(out["invite"], "200 OK", body=f"v=0\r\nc=IN IP4 {media_ip}\r\nm=audio 9654 RTP/AVP 0\r\n")
+    st.out_answered(out, resp, ("127.0.0.1", 5060))
+    assert media.rtsp == ((media_ip, password if configured_password is None else None) if enabled else None)
+
+
+def test_talkback_response_echoes_only_session_protocol_version(station_factory):
+    st = station_factory()
+    invite = intercom_invite()
+    invite.body += "a=version:V2.0.0\r\n"
+    call = type("Call", (), {"invite": invite})()
+    answer = st._local_answer_sdp(call, True)
+    attrs = [line for line in answer.splitlines() if line.startswith("a=")]
+    assert attrs[3] == "a=isSpecialType:2"
+    assert attrs[-1] == "a=version:V2.0.0"
+    invite.body = intercom_invite().body + "m=audio 1234 RTP/AVP 0\r\na=version:V2.0.0\r\n"
+    assert "a=version:" not in st._local_answer_sdp(call, True)
 
 
 def test_outbound_cancel_echoes_the_invites_branch_and_cseq(station_factory):

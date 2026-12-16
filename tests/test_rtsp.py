@@ -7,9 +7,54 @@ import itertools
 import socket
 import struct
 import time
+import types
+
+import pytest
 
 from metzler.media.intercom import SipIntercomMedia
+from metzler.media.rtsp import read_rtsp_request
+from metzler.media.rtsp_puller import RtspPuller
 from metzler.sip.sdp import parse_sdp
+
+
+def test_rtsp_reader_consumes_fragmented_body_before_next_response():
+    class Connection:
+        def __init__(self):
+            self.chunks = iter([b"v=0\r\n", b"a=1\r\nRTSP/1.0 200 OK\r\nCSeq: 2\r\n\r\n"])
+
+        def recv(self, size):
+            return next(self.chunks, b"")
+
+    conn = Connection()
+    initial = b"RTSP/1.0 200 OK\r\nContent-Length: 10\r\n\r\n"
+    response, remaining = read_rtsp_request(conn, initial)
+    assert response.endswith(b"v=0\r\na=1\r\n")
+    next_response, remaining = read_rtsp_request(conn, remaining)
+    assert next_response == b"RTSP/1.0 200 OK\r\nCSeq: 2\r\n\r\n"
+    assert remaining == b""
+
+
+def test_rtsp_reader_rejects_truncated_body():
+    class Connection:
+        def recv(self, size):
+            return b""
+
+    with pytest.raises(OSError, match="closed during message body"):
+        read_rtsp_request(Connection(), b"RTSP/1.0 200 OK\r\nContent-Length: 4\r\n\r\nx")
+
+
+def test_rtsp_puller_rejects_authentication_failure():
+    client, server = socket.socketpair()
+    try:
+        server.sendall(b"RTSP/1.0 401 Unauthorized\r\nCSeq: 1\r\n\r\n")
+        puller = RtspPuller(types.SimpleNamespace(), "127.0.0.1", None, None)
+        puller.conn = client
+        puller.buf, puller.session, puller.cseq, puller.tok = b"", "", 0, "redacted"
+        with pytest.raises(OSError, match="401 Unauthorized"):
+            puller._request("DESCRIBE", "rtsp://127.0.0.1/test")
+    finally:
+        client.close()
+        server.close()
 
 
 def rtsp(sock, method, url, cseq, extra=""):
@@ -90,9 +135,6 @@ def test_sip_intercom_media_sheds_stale_peer_audio_to_bound_latency():
 def test_puller_pulls_our_own_server_like_two_stations_do(station_factory):
     """symmetric intercom media: the callee's RtspPuller against a :554 server"""
     import threading
-    import types
-
-    from metzler.media.rtsp_puller import RtspPuller
 
     st = station_factory()
     st.rtsp.mic = lambda: b"\x2a" * 160
