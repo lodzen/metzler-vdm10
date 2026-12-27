@@ -52,13 +52,28 @@ def rtsp_reply(conn, cseq, code="200 OK", extra="", body=None):
 
 
 def read_rtsp_request(conn, buf):
-    """return (request_bytes, rest) skipping $-interleaved RTCP; None on close"""
+    """Return one complete RTSP message and any remaining bytes."""
     while b"\r\n\r\n" not in buf:
         d = conn.recv(8192)
         if not d:
             return None, b""
         buf += d
     i = buf.find(b"\r\n\r\n") + 4
+    header = buf[:i].decode("iso-8859-1").split("\r\n")
+    length = rtsp_header(header, "content-length")
+    try:
+        body_length = int(length) if length else 0
+    except ValueError as exc:
+        raise OSError(f"invalid RTSP Content-Length: {length!r}") from exc
+    if body_length < 0:
+        raise OSError(f"invalid RTSP Content-Length: {length!r}")
+    end = i + body_length
+    while len(buf) < end:
+        data = conn.recv(8192)
+        if not data:
+            raise OSError("RTSP connection closed during message body")
+        buf += data
+    i = end
     req, buf = buf[:i], buf[i:]
     while buf[:1] == b"$" and len(buf) >= 4:
         ln = int.from_bytes(buf[2:4], "big")

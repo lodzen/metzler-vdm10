@@ -7,6 +7,7 @@ import shutil
 import socket
 import struct
 import subprocess
+import sys
 import threading
 import time
 
@@ -24,6 +25,7 @@ class IntercomMedia:
     def __init__(self, o, server, caller_ip):
         self.o, self.server, self.caller_ip = o, server, caller_ip
         self.aplay = self.arecord = self.ffplay = None
+        self.windows_audio = None
         self.puller = None
         self.door_a = self.door_v = None  # for log compatibility
         self.rx = {True: 0, False: 0}
@@ -45,9 +47,14 @@ class IntercomMedia:
 
     def start(self):
         o = self.o
-        if o.local_audio:
+        if sys.platform == "win32" and (o.local_audio or o.local_mic):
+            from metzler.media.windows_audio import WindowsAudio
+
+            self.windows_audio = WindowsAudio(o.audio_input, o.audio_output)
+            self.windows_audio.start(microphone=o.local_mic, speaker=o.local_audio)
+        elif o.local_audio:
             self.aplay = self._spawn(["aplay", "-q", "-D", o.alsa_device, "-f", "S16_LE", "-r", "8000", "-c", "1"])
-        if o.local_mic:
+        if sys.platform != "win32" and o.local_mic:
             self.arecord = self._spawn(["arecord", "-q", "-D", o.alsa_device, "-f", "S16_LE", "-r", "8000", "-c", "1"])
         if o.video_player and shutil.which("ffplay"):
             self.ffplay = subprocess.Popen(
@@ -61,6 +68,11 @@ class IntercomMedia:
 
     def mic_frame(self):
         """called by RtspServer.stream - one 20ms ulaw frame"""
+        if self.windows_audio and self.o.local_mic:
+            pcm = self.windows_audio.read()
+            if pcm:
+                self.tx += 1
+                return pcm_to_ulaw(pcm)
         if self.arecord and self.arecord.stdout:
             try:
                 pcm = self.arecord.stdout.read(320)
@@ -73,6 +85,9 @@ class IntercomMedia:
 
     def on_audio(self, ulaw):
         self.rx[True] += 1
+        if self.windows_audio:
+            self.windows_audio.write(ulaw_to_pcm(ulaw))
+            return
         if self.aplay and self.aplay.stdin:
             try:
                 self.aplay.stdin.write(ulaw_to_pcm(ulaw))
@@ -95,6 +110,8 @@ class IntercomMedia:
             self.puller.stop()
         if self.server and self.server.mic == self.mic_frame:
             self.server.mic = None
+        if self.windows_audio:
+            self.windows_audio.stop()
         for p in (self.aplay, self.arecord, self.ffplay):
             if not p:
                 continue

@@ -9,15 +9,17 @@ Two mechanisms, both verified against live firmware V2.0.24:
    The indoor units run the SADP *client* side (``sadpc_*``,
    ``confrelatedev_check_doorDev``) to find doors but do not answer inquiries.
 
-2. Registrar fingerprint: a kind-1 indoor REGISTER to ``host:5065``. The main
+2. Registrar fingerprint: a kind-1 indoor REGISTER to ``host:5065``. The v1
    indoor's registrar replies to ``source-ip:5060`` - ``htons(5060)`` is
    hard-coded in ``send_reply`` (``vdm10_1.0/sip/server/registrar.c``), NOT
    the Via port - so the probing socket must bind :5060. Any SIP reply means
    a registrar is present (main indoor); extension indoors have no registrar
-   and stay silent. Status codes map extension-slot state: ``410 Sip Gone``
+   and stay silent. On v1, status codes map extension-slot state: ``410 Sip Gone``
    = number taken by another device, ``200 OK`` = slot free - but a ``200``
    *inserts* a dev_reg row, so every probe is followed by an ``Expires: 0``
-   unregister to clean up (verified: 200 OK).
+   unregister to clean up (verified: 200 OK). Newer registrars may require
+   Digest and use different status semantics; an ephemeral-port reply and
+   XML-key response were observed on V2.1.54, of unknown hardware generation.
 """
 
 from __future__ import annotations
@@ -30,6 +32,7 @@ import time
 import uuid
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 log = logging.getLogger("indoor")
 
@@ -100,16 +103,14 @@ def is_vdm10_outdoor(match: dict) -> bool:
 
 
 def _reg_packet(host, ext, call_id, expires, serial, mac, floor, local_ip, listen_port, reg_port):
-    body = ""
-    if expires:
-        body = (
-            "<regXML>\r\n"
-            f"<regDevSerial>{serial}</regDevSerial>\r\n"
-            f"<regDevMacAddr>{mac}</regDevMacAddr>\r\n"
-            f"<sipNum>{ext}</sipNum>\r\n"
-            f"<floorNum>{floor}</floorNum>\r\n"
-            "</regXML>"
-        )
+    body = (
+        "<regXML>\r\n"
+        f"<regDevSerial>{escape(str(serial))}</regDevSerial>\r\n"
+        f"<regDevMacAddr>{escape(str(mac))}</regDevMacAddr>\r\n"
+        f"<sipNum>{escape(str(ext))}</sipNum>\r\n"
+        f"<floorNum>{escape(str(floor))}</floorNum>\r\n"
+        "</regXML>"
+    )
     via = f"SIP/2.0/UDP {local_ip}:{listen_port};branch=z9hG4bK-{call_id[:16]}"
     return (
         f"REGISTER sip:{host}:{reg_port} SIP/2.0\r\n"
@@ -120,7 +121,7 @@ def _reg_packet(host, ext, call_id, expires, serial, mac, floor, local_ip, liste
         f"Contact: <sip:{ext}@{local_ip}:{listen_port}>\r\n"
         f"Expires: {expires}\r\nMax-Forwards: 70\r\n"
         f"User-Agent: eXosip/3.6.0\r\n"
-        f"Content-Type: text/xml\r\nContent-Length: {len(body)}\r\n\r\n{body}"
+        f"Content-Type: text/xml\r\nContent-Length: {len(body.encode())}\r\n\r\n{body}"
     ).encode()
 
 
@@ -528,9 +529,9 @@ def _default_local_ip():
 def _reg_xml(serial: str, mac: str, name: str, floor: int = 1) -> str:
     # exact firmware field order (_sip_xml_get_reg_info_xml): serial, mac, name, floorNum
     return (
-        f"<regXML>\r\n<regDevSerial>{serial}</regDevSerial>\r\n"
-        f"<regDevMacAddr>{mac}</regDevMacAddr>\r\n"
-        f"<regDevName>{name}</regDevName>\r\n"
+        f"<regXML>\r\n<regDevSerial>{escape(serial)}</regDevSerial>\r\n"
+        f"<regDevMacAddr>{escape(mac)}</regDevMacAddr>\r\n"
+        f"<regDevName>{escape(name)}</regDevName>\r\n"
         f"<floorNum>{floor}</floorNum>\r\n</regXML>"
     )
 

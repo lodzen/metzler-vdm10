@@ -24,6 +24,11 @@ dependencies = [
     "cryptography>=44",
 ]
 
+[project.optional-dependencies]
+windows-audio = [
+    "sounddevice>=0.5.1,<0.6",
+]
+
 [project.urls]
 Repository = "https://github.com/lodzen/metzler-vdm10"
 Documentation = "https://github.com/lodzen/metzler-vdm10/tree/main/docs"
@@ -49,6 +54,7 @@ markers = ["integration: spawns the simulator as a subprocess on localhost"]
 dev = [
     "pytest>=9.1,<9.2",
     "ruff>=0.17.3,<0.18",
+    "sounddevice>=0.5.1,<0.6",
     "ty>=0.0.107,<0.1",
 ]
 docs = [

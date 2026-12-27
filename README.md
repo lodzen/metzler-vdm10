@@ -37,10 +37,49 @@ python -m metzler             # equivalent
 and local-audio toggles. See `docs/` for the full CLI surface. Offline
 end-to-end check without hardware: `tools/simulate_call.py`.
 
+### Local audio on Windows
+
+Install the optional backend with `pip install "vdm10-python[windows-audio]"`
+(or use `uv run --extra windows-audio indoor-station`). Run
+`indoor-station --list-audio` to list PortAudio devices and their indices.
+Enable `--local-audio --local-mic` to use the Windows default speaker and
+microphone, or select each independently with `--audio-input INDEX` and
+`--audio-output INDEX` (environment: `INDOOR_AUDIO_INPUT` and
+`INDOOR_AUDIO_OUTPUT`). Device indices can change when devices are connected
+or disconnected. Devices must support mono 8 kHz 16-bit PCM.
+
+On Linux, local audio continues to use `aplay`/`arecord` and `--alsa-device`.
+For an outbound call whose peer both negotiates RTP and uses symmetric RTSP
+audio, `--rtsp-duplex` additionally pulls the peer's RTSP audio and serves the
+microphone to its pull. It is enabled automatically only when calling the
+identified v2 registrar directly and the answer's media IP matches it;
+`--no-rtsp-duplex` disables it. Other calls retain the existing default.
+Set `INDOOR_RTSP_PASSWORD` to the peer's admin password when it differs from
+the extension's SIP password. Avoid placing passwords on the command line.
+
 ## Firmware support
 
 - **VDM10 1.0** — fully supported
 - **VDM10 2.x** — registration/call flow documented, support in progress
+
+Set `INDOOR_DEVICE_PASSWORD` to the indoor station's administrator password
+(and optionally `INDOOR_DEVICE_USER`, default `admin`) to read its firmware
+through the authenticated SDK on TCP 8000 before registering. The SIP
+extension password remains `INDOOR_PASSWORD`; do not assume they are equal.
+The owner's provisional rule classifies indoor firmware through V2.0.24 as
+v1 and later V2 firmware as v2. Other models, missing or malformed versions,
+and read failures remain unknown. `INDOOR_FIRMWARE=v1|v2` overrides detection;
+the default is `auto`. The profile identifies the registrar, not other
+stations in a mixed installation. A direct call to the identified v2
+registrar includes the v2 session version and enables RTSP duplex for an
+RTP answer; routed calls and unknown peers keep the existing behavior.
+For that direct RTSP connection, the SDK administrator password is used
+unless `INDOOR_RTSP_PASSWORD` is set. RTSP Basic authentication is not
+encrypted. Firmware V2.1.54 detection is live-tested; v1 and V2.2.x SDK
+interoperability and generation mapping remain to be confirmed on hardware.
+
+The registration log's `xml-key` value is a SIP response-format observation,
+not a hardware generation.
 
 ## Documentation
 

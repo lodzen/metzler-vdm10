@@ -20,6 +20,14 @@ def main(argv=None):
     ap = build_parser(env)
     o = ap.parse_args(argv)
     if o.list_audio:
+        if sys.platform == "win32":
+            from metzler.media.windows_audio import list_devices
+
+            try:
+                print(list_devices())
+            except RuntimeError as exc:
+                ap.exit(1, f"{exc}\n")
+            return
         for cmd in (["aplay", "-l"], ["arecord", "-l"], ["aplay", "-L"]):
             try:
                 print("$", " ".join(cmd), "\n", subprocess.run(cmd, capture_output=True, text=True, check=False).stdout)
@@ -51,6 +59,18 @@ def build_parser(env):
     ap.add_argument("--server-port", type=int, default=d("server_port", 5065, int))
     ap.add_argument("--username", default=d("username"), help="SIP user / extension number e.g. 10000000005")
     ap.add_argument("--password", default=d("password", ""), help="extension SIP password")
+    ap.add_argument("--device-user", default=d("device_user", "admin"), help="indoor SDK administrator username")
+    ap.add_argument(
+        "--device-password",
+        default=d("device_password", ""),
+        help="indoor SDK administrator password for firmware detection (prefer INDOOR_DEVICE_PASSWORD)",
+    )
+    ap.add_argument(
+        "--firmware",
+        choices=("auto", "v1", "v2"),
+        default=d("firmware", "auto"),
+        help="registrar indoor generation: auto detection or explicit v1/v2 override",
+    )
     ap.add_argument("--name", default=d("name", "Asterisk"), help="display name / regDevName")
     ap.add_argument("--serial", default=d("serial", "Q12345678"), help="regDevSerial")
     ap.add_argument("--mac", default=d("mac", "02:00:00:00:00:01"), help="regDevMacAddr")
@@ -165,6 +185,21 @@ def build_parser(env):
         help="send N Hz test tone instead of mic (e.g. --local-tone 440)",
     )
     ap.add_argument("--alsa-device", default=d("alsa_device", "default"), help="ALSA device for aplay/arecord")
+    ap.add_argument("--audio-input", type=int, default=d("audio_input", None, int), help="Windows input device index")
+    ap.add_argument(
+        "--audio-output", type=int, default=d("audio_output", None, int), help="Windows output device index"
+    )
+    ap.add_argument(
+        "--rtsp-duplex",
+        action=argparse.BooleanOptionalAction,
+        default=env_bool(env, "rtsp_duplex") if "INDOOR_RTSP_DUPLEX" in env else None,
+        help="also use RTSP for outbound negotiated-RTP audio (auto for direct v2 registrar calls)",
+    )
+    ap.add_argument(
+        "--rtsp-password",
+        default=d("rtsp_password", None),
+        help="peer RTSP password (prefer INDOOR_RTSP_PASSWORD; defaults to the SIP password)",
+    )
     ap.add_argument(
         "--video-player",
         action="store_true",
@@ -233,7 +268,7 @@ def build_parser(env):
         default=d("call", ""),
         help="place an outbound call to this devLongNum (e.g. 10000000001) after registering — mimics _client_call",
     )
-    ap.add_argument("--list-audio", action="store_true", help="print ALSA playback/capture devices and exit")
+    ap.add_argument("--list-audio", action="store_true", help="print local audio playback/capture devices and exit")
     ap.add_argument("--debug", action="store_true", default=env_bool(env, "debug"))
     return ap
 
@@ -241,6 +276,8 @@ def build_parser(env):
 def finalize_options(o, ap):
     """derive provider defaults, check required options, degrade SRTP when
     the optional crypto package is missing (stdlib-only standalone run)"""
+    if o.firmware not in ("auto", "v1", "v2"):
+        ap.error("--firmware / INDOOR_FIRMWARE must be auto, v1, or v2")
     local_mode = bool(o.local_audio or o.local_mic or o.local_tone or o.video_player)
     embedded = local_mode or getattr(o, "ha_mode", False)  # ha_mode: parked calls, no provider leg needed
     o.sip_domain = o.sip_domain or o.sip_host

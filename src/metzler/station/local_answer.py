@@ -5,7 +5,7 @@ import time
 
 from metzler.media.intercom import IntercomMedia
 from metzler.media.local import LocalMediaBridge
-from metzler.sip.sdp import sdp_answer_firmware, sdp_answer_talkback
+from metzler.sip.sdp import sdp_answer_firmware, sdp_answer_talkback, sdp_session_version
 
 log = logging.getLogger("indoor")
 
@@ -42,7 +42,14 @@ class LocalAnswerMixin:
             self.reply(call, self.in_dialog_response(call.invite, "486 Busy Here", extra_to_tag=call.to_tag))
             call.state = "closed"
             return
-        call.local.start()
+        try:
+            call.local.start()
+        except (OSError, RuntimeError) as e:
+            log.warning("media bridge start failed (%s) - declining call", e)
+            call.local.stop()
+            self.reply(call, self.in_dialog_response(call.invite, "486 Busy Here", extra_to_tag=call.to_tag))
+            call.state = "closed"
+            return
         if call.state != "early":
             return call.local.stop()
         ok = self.in_dialog_response(call.invite, "200 OK", ctype="application/sdp", extra_to_tag=call.to_tag)
@@ -75,7 +82,13 @@ class LocalAnswerMixin:
 
     def _local_answer_sdp(self, call, talkback):
         if talkback:
-            return sdp_answer_talkback(self.o.serial, self.o.local_ip, self.o.talkback_port, opts=self.o)
+            return sdp_answer_talkback(
+                self.o.serial,
+                self.o.local_ip,
+                self.o.talkback_port,
+                opts=self.o,
+                version=sdp_session_version(call.invite.body),
+            )
         return sdp_answer_firmware(self.o.username, self.o.local_ip, call.local.audio_port, call.local.video_port)
 
     def _log_local_answer(self, call, talkback, intercom):
@@ -89,8 +102,8 @@ class LocalAnswerMixin:
                 if talkback
                 else "negotiated RTP"
             ),
-            on(call.local.aplay),
-            on(call.local.arecord),
+            on(call.local.windows_audio.output if call.local.windows_audio else call.local.aplay),
+            on(call.local.windows_audio.input if call.local.windows_audio else call.local.arecord),
             on(call.local.ffplay),
             call.local.door_a,
             call.local.door_v,

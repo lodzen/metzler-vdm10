@@ -3,6 +3,7 @@
 import logging
 import time
 
+from metzler.firmware import FirmwareGeneration
 from metzler.media.intercom import IntercomMedia
 from metzler.media.local import LocalMediaBridge
 from metzler.sip.message import UA, Packet, branch, call_id, uri_of
@@ -38,9 +39,9 @@ class OutboundCallMixin:
         p.set("CSeq", "1 INVITE")
         p.set("Subject", "This is a call to extension.")
         p.set("Content-Type", "application/sdp")
-        # indoor->indoor offer == the header-only answer template (no m= lines):
-        # media flows via the symmetric rtsp://<peer>:554 pulls opened after ACK.
-        p.body = sdp_answer_talkback(self.o.serial, self.o.local_ip, opts=self.o)
+        # A registrar profile describes that device, not another routed peer.
+        version = "V2.0.0" if peer_ip == self.o.server and self.regs[0].firmware == FirmwareGeneration.V2 else None
+        p.body = sdp_answer_talkback(self.o.serial, self.o.local_ip, opts=self.o, version=version)
         cid = p.get("Call-ID")
         self.out_calls[cid] = {
             "num": num,
@@ -50,6 +51,7 @@ class OutboundCallMixin:
             "peer": self.server,
             "bridged": bridged,
             "ts": time.time(),
+            "direct_to_registrar": peer_ip == self.o.server,
         }
         if bridged:
             bridged.out_cid = cid
@@ -67,8 +69,20 @@ class OutboundCallMixin:
         try:
             out["local"] = self._outbound_media(resp_sdp, addr)
             out["local"].start()
-        except OSError as e:
+            media_ip = resp_sdp["ip"] or addr[0]
+            direct_registrar_media = out["direct_to_registrar"] and media_ip == self.o.server
+            rtsp_duplex = getattr(self.o, "rtsp_duplex", None)
+            if rtsp_duplex is None:
+                rtsp_duplex = direct_registrar_media and self.regs[0].firmware == FirmwareGeneration.V2
+            if rtsp_duplex and isinstance(out["local"], LocalMediaBridge) and self.rtsp:
+                password = None
+                if direct_registrar_media and getattr(self.o, "rtsp_password", None) is None:
+                    password = getattr(self.o, "device_password", None) or None
+                out["local"].enable_rtsp(self.rtsp, media_ip, password=password)
+        except (OSError, RuntimeError) as e:
             log.warning("media start failed: %s", e)
+            self.bye_outbound(resp.get("Call-ID"))
+            return
         log.info("outbound call to %s established (peer %s)", out["num"], resp_sdp["ip"] or addr[0])
 
     def _ack_outbound(self, out, resp):

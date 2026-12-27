@@ -3,10 +3,14 @@ the parts that were split into small helpers during the restructure."""
 
 import io
 import struct
+from types import SimpleNamespace
+
+import pytest
 
 from conftest import sip
 from metzler.media.intercom import IntercomMedia
 from metzler.media.local import LocalMediaBridge
+from metzler.media.windows_audio import WindowsAudio
 from metzler.sip.sdp import parse_sdp, sdp_answer_talkback
 from metzler.station import Call
 from test_station import CALLER, PROXY, intercom_invite, provider_invites, response
@@ -45,6 +49,134 @@ def test_local_bridge_plays_door_audio_and_video(opts):
     assert shown == b"NALU"
     assert (bridge.door_a, bridge.door_v) == (("10.0.0.9", 4000), ("10.0.0.9", 4002))
     assert bridge.rx == {True: 2, False: 1}
+
+
+def test_windows_audio_plays_and_reads_pcm(monkeypatch):
+    class Stream:
+        def __init__(self, **kwargs):
+            self.options = kwargs
+            self.written = []
+            self.closed = False
+
+        def start(self):
+            pass
+
+        def read(self, frames):
+            return b"\x00\x00" * frames, False
+
+        def write(self, data):
+            self.written.append(data)
+            return False
+
+        def abort(self):
+            pass
+
+        def close(self):
+            self.closed = True
+
+    fake = SimpleNamespace(RawInputStream=Stream, RawOutputStream=Stream, PortAudioError=OSError)
+    monkeypatch.setattr("metzler.media.windows_audio._sounddevice", lambda: fake)
+    audio = WindowsAudio(3, 6)
+    audio.start(microphone=True, speaker=True)
+    input_stream, output_stream = audio.input, audio.output
+    assert input_stream is not None and output_stream is not None
+    assert audio.read() == b"\x00\x00" * 160
+    audio.write(b"\x01\x00" * 160)
+    assert output_stream.written == [b"\x01\x00" * 160]
+    assert input_stream.options["device"] == 3 and output_stream.options["device"] == 6
+    audio.stop()
+    assert input_stream.closed and output_stream.closed
+
+
+def test_windows_audio_closes_output_if_input_open_fails(monkeypatch):
+    class Output:
+        closed = False
+
+        def __init__(self, **kwargs):
+            pass
+
+        def start(self):
+            pass
+
+        def abort(self):
+            pass
+
+        def close(self):
+            self.closed = True
+
+    output = Output()
+
+    def fail(**kwargs):
+        raise OSError("input unavailable")
+
+    fake = SimpleNamespace(RawInputStream=fail, RawOutputStream=lambda **kwargs: output, PortAudioError=OSError)
+    monkeypatch.setattr("metzler.media.windows_audio._sounddevice", lambda: fake)
+    audio = WindowsAudio(3, 6)
+    with pytest.raises(OSError, match="input unavailable"):
+        audio.start(microphone=True, speaker=True)
+    assert output.closed and audio.output is None
+
+
+def test_windows_audio_reaches_both_media_paths(opts):
+    class Audio(WindowsAudio):
+        def __init__(self):
+            super().__init__()
+            self.played = []
+
+        def read(self):
+            return b"\x00\x00" * 160
+
+        def write(self, pcm):
+            self.played.append(pcm)
+
+        def stop(self):
+            pass
+
+    options = opts("--local-mic", "--local-audio")
+    bridge = LocalMediaBridge(options, None, None)
+    audio = Audio()
+    bridge.windows_audio = audio
+    bridge.on_packet(bridge.audio_sock, rtp(0, b"\xff" * 160), ("10.0.0.9", 4000))
+    assert len(bridge._mic_frame()) == 160
+    assert audio.played == [b"\x00\x00" * 160]
+    bridge.stop()
+
+    intercom = IntercomMedia(options, None, "10.0.0.9")
+    intercom.windows_audio = audio
+    intercom.on_audio(b"\xff" * 160)
+    assert len(intercom.mic_frame()) == 160
+    assert audio.played[-1] == b"\x00\x00" * 160
+
+
+def test_optional_rtsp_duplex_shares_audio_and_cleans_up(opts, monkeypatch):
+    class Puller:
+        def __init__(self, options, host, on_audio, on_video, password=None):
+            self.host = host
+            self.on_audio = on_audio
+            self.stopped = False
+
+        def start(self):
+            pass
+
+        def stop(self):
+            self.stopped = True
+
+    monkeypatch.setattr("metzler.media.local.RtspPuller", Puller)
+    bridge = LocalMediaBridge(opts("--local-mic", "--local-audio"), None, None)
+    player = FakeProc()
+    bridge.aplay = player
+    server = SimpleNamespace(mic=None)
+    bridge.enable_rtsp(server, "10.0.0.9")
+    puller = bridge.rtsp_puller
+    assert puller is not None
+    bridge.rtsp_mic_frames.append(b"\x01" * 160)
+    assert server.mic() == b"\x01" * 160
+    assert server.mic() == b"\xff" * 160
+    bridge._play_rtsp_audio(b"\xff" * 160)
+    assert player.stdin.getvalue() == b"\x00\x00" * 160
+    assert bridge.rtsp_rx == 1 and bridge.rtsp_tx == 1 and bridge.rx[True] == 0
+    bridge.stop()
+    assert server.mic is None
 
 
 def test_local_mode_rings_only_by_default(station_factory):

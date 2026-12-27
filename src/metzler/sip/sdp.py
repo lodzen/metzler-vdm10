@@ -65,7 +65,17 @@ def sdp_answer_firmware(num, ip, audio_port, video_port):
     )
 
 
-def sdp_answer_talkback(serial, ip, audio_port=None, video_port=None, opts=None):
+def sdp_session_version(body):
+    """Return a recognized session-level private protocol version, if offered."""
+    for line in body.splitlines():
+        if line.startswith("m="):
+            break
+        if line.strip() == "a=version:V2.0.0":
+            return "V2.0.0"
+    return None
+
+
+def sdp_answer_talkback(serial, ip, audio_port=None, video_port=None, opts=None, version=None):
     """the real 200 OK SDP a hicore station emits when answering an EXTENSION call
     (sess+0x7c == 3 -> FUN_000dd18c header-only path, sip_client.c ~5968/6160).
     Header-only SDP + the same private session attrs as the offer:
@@ -85,5 +95,5 @@ def sdp_answer_talkback(serial, ip, audio_port=None, video_port=None, opts=None)
     return (
         f"v=0\r\no={serial} 0 0 IN IP4 {ip}\r\ns=Talk session\r\nc=IN IP4 {ip}\r\nt=0 0\r\n"
         "a=doorFloor:0\r\na=responseType:0\r\na=doorType:0\r\n"
-        f"a=isSpecialType:{special}\r\na=isConfirm:0\r\n"
+        f"a=isSpecialType:{special}\r\na=isConfirm:0\r\n" + (f"a=version:{version}\r\n" if version else "")
     )

@@ -6,11 +6,33 @@ import queue
 import re
 import threading
 import time
+import xml.etree.ElementTree as ET
+from enum import Enum
+from xml.sax.saxutils import escape
 
+from metzler.firmware import FirmwareGeneration, read_indoor_firmware
 from metzler.sip.digest import digest_response
 from metzler.sip.message import call_id
 
 log = logging.getLogger("indoor")
+
+
+class RegistrarProtocol(Enum):
+    """Observed registrar response format, not a hardware generation."""
+
+    UNKNOWN = "unknown"
+    XML_KEY = "xml-key"
+
+
+def registrar_protocol(body: str) -> RegistrarProtocol:
+    """Recognize the registration-key response without inferring hardware."""
+    try:
+        root = ET.fromstring(body)
+    except ET.ParseError:
+        return RegistrarProtocol.UNKNOWN
+    if root.tag == "regXML" and root.findtext("version") == "V2.0.0" and root.findtext("random"):
+        return RegistrarProtocol.XML_KEY
+    return RegistrarProtocol.UNKNOWN
 
 
 class IntercomRegistration:
@@ -29,6 +51,29 @@ class IntercomRegistration:
         self.reg_call_id, self.reg_cseq = call_id(), 0
         self.reg_queue = queue.Queue()
         self.registered = threading.Event()
+        self.protocol = RegistrarProtocol.UNKNOWN
+        self.firmware = FirmwareGeneration.UNKNOWN
+        self.firmware_info = None
+
+    def detect_firmware(self):
+        """Detect the registrar generation once without using a SIP identity."""
+        mode = getattr(self.o, "firmware", "auto")
+        if mode != "auto":
+            self.firmware = FirmwareGeneration(mode)
+            log.info("registrar firmware profile explicitly set to %s", self.firmware.value)
+            return
+        password = getattr(self.o, "device_password", "")
+        if not password:
+            log.info("registrar firmware unknown: no SDK administrator password configured")
+            return
+        try:
+            info = read_indoor_firmware(self.o.server, getattr(self.o, "device_user", "admin"), password)
+        except (OSError, RuntimeError, ValueError) as exc:
+            log.warning("firmware detection failed; retaining unknown profile: %s", exc)
+            return
+        self.firmware_info = info
+        self.firmware = info.generation
+        log.info("registrar firmware %s (%s): %s", info.version, info.model, info.generation.value)
 
     def is_reg_response(self, pkt):
         return pkt.get("Call-ID") == self.reg_call_id
@@ -36,10 +81,10 @@ class IntercomRegistration:
     def reg_xml(self):
         # exact firmware field order (_sip_xml_get_reg_info_xml): serial, mac, name, floorNum
         return (
-            f"<regXML>\r\n<regDevSerial>{self.serial}</regDevSerial>\r\n"
-            f"<regDevMacAddr>{self.mac}</regDevMacAddr>\r\n"
-            f"<regDevName>{self.name}</regDevName>\r\n"
-            f"<floorNum>{self.o.floor_num}</floorNum>\r\n</regXML>"
+            f"<regXML>\r\n<regDevSerial>{escape(str(self.serial))}</regDevSerial>\r\n"
+            f"<regDevMacAddr>{escape(str(self.mac))}</regDevMacAddr>\r\n"
+            f"<regDevName>{escape(str(self.name))}</regDevName>\r\n"
+            f"<floorNum>{escape(str(self.o.floor_num))}</floorNum>\r\n</regXML>"
         )
 
     def build_register(self, expires=None, auth=None):
@@ -60,16 +105,12 @@ class IntercomRegistration:
         p.set("Content-Type", "text/xml")
         if auth:
             p.set("Authorization", auth)
-        # regXML on the unregister too (docs/firmware/intercom-registration.md §3
-        # verified): the delete clause is `serial_no='<s>' or dev_ip='<src>'` -
-        # the body lets the serial match (stale rows of our serial on OTHER IPs),
-        # and the registrar only strstr()s the raw text, never parses the XML.
-        # The firmware's own units send an empty body; both forms were verified
-        # live to get 200 + delete.
+        # v2 parses XML even on unregister; v1 accepts a body as well.
         p.body = self.reg_xml()
         return p
 
     def register_loop(self):
+        self.detect_firmware()
         while self.st.running:
             try:
                 self.register_once()
@@ -81,6 +122,7 @@ class IntercomRegistration:
                 break
 
     def register_once(self):
+        self.protocol = RegistrarProtocol.UNKNOWN
         while True:  # drain stale responses
             try:
                 self.reg_queue.get_nowait()
@@ -102,12 +144,14 @@ class IntercomRegistration:
                 auth = digest_response(hdr, "REGISTER", uri, self.username, self.password)
                 self.st.send(self.build_register(auth=auth), self.st.server)
             elif resp.status_line.startswith("SIP/2.0 2"):
+                self.protocol = registrar_protocol(resp.body)
                 log.info(
-                    "REGISTERED at %s:%d as %s (expires %ds)",
+                    "REGISTERED at %s:%d as %s (expires %ds; registrar protocol %s)",
                     self.st.server[0],
                     self.st.server[1],
                     self.username,
                     self.o.expires,
+                    self.protocol.value,
                 )
                 return
             elif re.match(r"SIP/2\.0 [456]", resp.status_line):

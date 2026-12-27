@@ -1,5 +1,6 @@
 """Local headset mode for door calls: RTP <-> aplay/arecord (+ optional ffplay video)."""
 
+import collections
 import logging
 import math
 import random
@@ -8,11 +9,13 @@ import shutil
 import socket
 import struct
 import subprocess
+import sys
 import threading
 import time
 
 from metzler.media.g711 import alaw_to_pcm, pcm_to_ulaw, ulaw_encode_sample, ulaw_to_pcm
 from metzler.media.rtp import bind_rtp
+from metzler.media.rtsp_puller import RtspPuller
 
 log = logging.getLogger("indoor")
 
@@ -56,6 +59,12 @@ class LocalMediaBridge(threading.Thread):
         self.door_v = door_v
         self.running = True
         self.aplay = self.arecord = self.ffplay = None
+        self.windows_audio = None
+        self.rtsp_server = None
+        self.rtsp_puller = None
+        self.rtsp_mic_frames = collections.deque(maxlen=8)
+        self.rtsp_rx = 0
+        self.rtsp_tx = 0
         self.rx = {True: 0, False: 0}  # packets received: audio / video
         self.tx = 0  # audio packets sent
         self.seq = random.getrandbits(16)
@@ -77,9 +86,14 @@ class LocalMediaBridge(threading.Thread):
     def start(self):
         o = self.o
         dev = o.alsa_device
-        if o.local_audio:
+        if sys.platform == "win32" and (o.local_audio or o.local_mic):
+            from metzler.media.windows_audio import WindowsAudio
+
+            self.windows_audio = WindowsAudio(o.audio_input, o.audio_output)
+            self.windows_audio.start(microphone=o.local_mic, speaker=o.local_audio)
+        elif o.local_audio:
             self.aplay = self._spawn(["aplay", "-q", "-D", dev, "-f", "S16_LE", "-r", "8000", "-c", "1"])
-        if o.local_mic:
+        if sys.platform != "win32" and o.local_mic:
             self.arecord = self._spawn(["arecord", "-q", "-D", dev, "-f", "S16_LE", "-r", "8000", "-c", "1"])
         if o.video_player and shutil.which("ffplay"):
             self.ffplay = subprocess.Popen(
@@ -146,7 +160,11 @@ class LocalMediaBridge(threading.Thread):
             if self.rx[True] == 1:
                 log.warning("audio payload type %d is not decoded (only PCMU/PCMA)", pt)
             return
-        _feed(self.aplay, decode(payload))
+        pcm = decode(payload)
+        if self.windows_audio:
+            self.windows_audio.write(pcm)
+        else:
+            _feed(self.aplay, pcm)
 
     def _play_video(self, payload, addr):
         if self.door_v is None and not self.fixed:
@@ -154,6 +172,9 @@ class LocalMediaBridge(threading.Thread):
         _feed(self.ffplay, payload)
 
     def _mic_frame(self):
+        if self.windows_audio and self.o.local_mic:
+            pcm = self.windows_audio.read()
+            return pcm_to_ulaw(pcm) if pcm else b"\xff" * 160
         if self.arecord and self.arecord.stdout:
             try:
                 pcm = self.arecord.stdout.read(320)  # 160 samples = 20 ms
@@ -168,13 +189,39 @@ class LocalMediaBridge(threading.Thread):
             )
         return b"\xff" * 160  # ulaw silence
 
+    def enable_rtsp(self, server, peer_ip, password=None):
+        """Share outbound microphone frames and play the peer's RTSP audio."""
+        self.rtsp_server = server
+        self.rtsp_server.mic = self._rtsp_mic_frame
+        self.rtsp_puller = RtspPuller(self.o, peer_ip, self._play_rtsp_audio, None, password=password)
+        self.rtsp_puller.start()
+
+    def _rtsp_mic_frame(self):
+        try:
+            frame = self.rtsp_mic_frames.popleft()
+        except IndexError:
+            return b"\xff" * 160
+        self.rtsp_tx += 1
+        return frame
+
+    def _play_rtsp_audio(self, payload):
+        self.rtsp_rx += 1
+        pcm = ulaw_to_pcm(payload)
+        if self.windows_audio:
+            self.windows_audio.write(pcm)
+        else:
+            _feed(self.aplay, pcm)
+
     def tx_loop(self):
         """mic/tone -> door"""
         while self.running:
             if not self.door_a:
                 time.sleep(0.05)
                 continue
+            started = time.monotonic()
             payload = self._mic_frame()
+            if self.rtsp_server:
+                self.rtsp_mic_frames.append(payload)
             hdr = struct.pack(">BBHII", 0x80, 0, self.seq & 0xFFFF, self.ts & 0xFFFFFFFF, self.ssrc)
             try:
                 self.audio_sock.sendto(hdr + payload, self.door_a)
@@ -185,16 +232,24 @@ class LocalMediaBridge(threading.Thread):
                 pass
             self.seq += 1
             self.ts += 160
-            time.sleep(0.02)
+            time.sleep(max(0, 0.02 - (time.monotonic() - started)))
 
     def stop(self):
         self.running = False
+        if self.rtsp_puller:
+            self.rtsp_puller.stop()
+        if self.rtsp_server and self.rtsp_server.mic == self._rtsp_mic_frame:
+            self.rtsp_server.mic = None
+        if self.windows_audio:
+            self.windows_audio.stop()
         log.info(
-            "media stopped: RTP rx audio=%d video=%d, tx audio=%d (peer %s)",
+            "media stopped: RTP rx audio=%d video=%d, tx audio=%d (peer %s); RTSP rx audio=%d, tx frames=%d",
             self.rx[True],
             self.rx[False],
             self.tx,
             self.door_a,
+            self.rtsp_rx,
+            self.rtsp_tx,
         )
         for p in (self.aplay, self.arecord, self.ffplay):
             if not p:

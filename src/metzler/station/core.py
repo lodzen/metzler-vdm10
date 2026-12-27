@@ -6,6 +6,7 @@ import re
 import shutil
 import signal
 import socket
+import sys
 import threading
 import time
 from typing import ClassVar
@@ -61,7 +62,7 @@ class StationCore:
             log.warning("cannot bind RTSP :%d (%s) - caller can't pull our stream", o.rtsp_port, e)
 
     def send(self, pkt, addr):
-        pkt.set("Content-Length", str(len(pkt.body)), True)
+        pkt.set("Content-Length", str(len(pkt.body.encode())), True)
         data = str(pkt).encode()
         self.sip.sendto(data, addr)
         log.debug(">> %s:%d\n%s", addr[0], addr[1], data.decode(errors="replace"))
@@ -453,8 +454,8 @@ class StationCore:
             missing = [
                 t
                 for t, need in (
-                    ("aplay", self.o.local_audio),
-                    ("arecord", self.o.local_mic),
+                    ("aplay", self.o.local_audio and sys.platform != "win32"),
+                    ("arecord", self.o.local_mic and sys.platform != "win32"),
                     ("ffplay", self.o.video_player),
                 )
                 if need and not shutil.which(t)
